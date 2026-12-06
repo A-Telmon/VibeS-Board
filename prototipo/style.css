@@ -672,3 +672,11 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 /* pagina senza tasto di attivazione: invito ad assegnarlo */
 .act-bar.todo { border-color: var(--pink); box-shadow: var(--glow-pink); }
 .act-bar .todo-lbl { color: var(--pink); font-weight: 700; }
+
+/* manca il cavo audio virtuale */
+.vb-warn {
+  display: flex; align-items: center; gap: 16px; margin-top: 12px; padding: 14px 16px;
+  border: 1px solid var(--pink); border-radius: 14px; background: rgba(255, 63, 164, .08);
+}
+.vb-warn p { margin: 0; flex: 1; font-size: 13.5px; }
+.vb-warn .btn { flex: none; }

@@ -1,0 +1,199 @@
+// VibeS Board — app per Windows (Tauri 2).
+// L'interfaccia è la stessa della bozza (cartella `prototipo/`); qui ci sono solo le parti
+// che il browser non può fare: tasti globali, area di notifica, avvio con Windows, YouTube.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod keys;
+mod youtube;
+
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Manager, WindowEvent};
+
+const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+const RUN_NAME: &str = "VibeS Board";
+
+fn show_main(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+}
+
+/// Avviata da Windows all'accesso con l'opzione "ridotta": resta nell'area di notifica.
+fn started_minimized() -> bool {
+    std::env::args().any(|a| a == "--minimized")
+}
+
+#[tauri::command]
+fn show_window(app: AppHandle) {
+    show_main(&app);
+}
+
+#[tauri::command]
+fn quit(app: AppHandle) {
+    app.exit(0);
+}
+
+#[tauri::command]
+fn launch_minimized() -> bool {
+    started_minimized()
+}
+
+/// Avvio con Windows: una voce in HKCU\...\Run (niente privilegi di amministratore).
+#[tauri::command]
+fn set_autostart(enabled: bool, minimized: bool) -> Result<(), String> {
+    use winreg::enums::{HKEY_CURRENT_USER, KEY_SET_VALUE};
+    let run = winreg::RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey_with_flags(RUN_KEY, KEY_SET_VALUE)
+        .map_err(|e| e.to_string())?;
+    if enabled {
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let mut cmd = format!("\"{}\"", exe.display());
+        if minimized {
+            cmd.push_str(" --minimized");
+        }
+        run.set_value(RUN_NAME, &cmd).map_err(|e| e.to_string())
+    } else {
+        match run.delete_value(RUN_NAME) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+            _ => Ok(()),
+        }
+    }
+}
+
+/// Cartella dove WebView2 tiene i dati dell'app (suoni e impostazioni).
+#[tauri::command]
+fn data_dir(app: AppHandle) -> String {
+    app.path()
+        .app_local_data_dir()
+        .map(|p| p.display().to_string())
+        .unwrap_or_default()
+}
+
+/// Registro per la versione di prova: %LOCALAPPDATA%\com.atelmon.vibesboardibes.log
+/// (errori e stato dell'audio, utile quando qualcosa non va). Si azzera oltre 1 MB.
+#[tauri::command]
+fn log_line(app: AppHandle, line: String) {
+    use std::io::Write;
+    let Ok(dir) = app.path().app_local_data_dir() else { return };
+    let _ = std::fs::create_dir_all(&dir);
+    let path = dir.join("vibes.log");
+    if std::fs::metadata(&path).map(|m| m.len() > 1_000_000).unwrap_or(false) {
+        let _ = std::fs::remove_file(&path);
+    }
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        let line: String = line.chars().take(2000).collect();
+        let _ = writeln!(f, "[{secs}] {line}");
+    }
+}
+
+/// Apre nel browser predefinito solo indirizzi noti (pagina di VB-CABLE, sito del progetto).
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    const ALLOWED: [&str; 3] = [
+        "https://vb-audio.com/",
+        "https://github.com/A-Telmon/",
+        "https://a-telmon.github.io/",
+    ];
+    if !ALLOWED.iter().any(|p| url.starts_with(p)) {
+        return Err("indirizzo non consentito".into());
+    }
+    std::process::Command::new("explorer")
+        .arg(&url)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// WebView2 chiede il permesso per il microfono: l'interfaccia è nostra (file locali dell'app),
+/// quindi si concede il microfono e basta, senza finestre di conferma a ogni avvio.
+fn allow_microphone(app: &AppHandle) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_PERMISSION_KIND, COREWEBVIEW2_PERMISSION_KIND_MICROPHONE,
+        COREWEBVIEW2_PERMISSION_STATE_ALLOW,
+    };
+    use webview2_com::PermissionRequestedEventHandler;
+    let Some(win) = app.get_webview_window("main") else { return };
+    let _ = win.with_webview(|wv| unsafe {
+        let Ok(core) = wv.controller().CoreWebView2() else { return };
+        let handler = PermissionRequestedEventHandler::create(Box::new(|_, args| {
+            if let Some(args) = args {
+                let mut kind = COREWEBVIEW2_PERMISSION_KIND::default();
+                args.PermissionKind(&mut kind)?;
+                if kind == COREWEBVIEW2_PERMISSION_KIND_MICROPHONE {
+                    args.SetState(COREWEBVIEW2_PERMISSION_STATE_ALLOW)?;
+                }
+            }
+            Ok(())
+        }));
+        let mut token = Default::default();
+        let _ = core.add_PermissionRequested(&handler, &mut token);
+    });
+}
+
+fn main() {
+    tauri::Builder::default()
+        // una sola VibeS Board alla volta: riaprirla porta in primo piano quella già attiva
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
+        .setup(|app| {
+            let open = MenuItem::with_id(app, "open", "Apri VibeS Board", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Esci", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&open, &quit])?;
+            TrayIconBuilder::with_id("main")
+                .icon(app.default_window_icon().cloned().expect("icona mancante"))
+                .tooltip("VibeS Board")
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, ev| match ev.id.as_ref() {
+                    "open" => show_main(app),
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, ev| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = ev
+                    {
+                        show_main(tray.app_handle());
+                    }
+                })
+                .build(app)?;
+
+            allow_microphone(app.handle());
+            keys::start(app.handle().clone());
+
+            if !started_minimized() {
+                show_main(app.handle());
+            }
+            Ok(())
+        })
+        // la X chiude la finestra ma la soundboard resta attiva nell'area di notifica
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            show_window,
+            quit,
+            launch_minimized,
+            set_autostart,
+            data_dir,
+            open_url,
+            log_line,
+            keys::keys_status,
+            youtube::yt_download,
+            youtube::yt_take
+        ])
+        .run(tauri::generate_context!())
+        .expect("errore all'avvio di VibeS Board");
+}

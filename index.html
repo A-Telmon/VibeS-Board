@@ -93,6 +93,8 @@
   .road { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
   .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; margin-bottom: 10px; border: 1px solid var(--border); color: var(--muted); }
   .tag.now { border-color: var(--pink); color: var(--pink); }
+  .tag.done { border-color: var(--cyan); color: var(--cyan); }
+  .sub a { color: var(--cyan); }
 
   .tech { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
   .tech span { padding: 8px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); font-size: 14px; }
@@ -124,13 +126,17 @@
 
 <header class="hero">
   <div class="wrap">
-    <span class="badge"><i></i>In sviluppo · bozza dell'interfaccia</span>
+    <span class="badge"><i></i>Versione di prova 0.1.0 per Windows</span>
     <h1>La tua soundboard,<br><span>dritta nel microfono.</span></h1>
     <p class="lead">VibeS Board è una soundboard leggera per Windows: parte con il sistema, manda i tuoi suoni su Discord, OBS e nei giochi e pulisce la tua voce dal rumore di fondo.</p>
     <div class="cta">
-      <a class="btn primary" href="prototipo/">
+      <a class="btn primary" href="https://github.com/A-Telmon/VibeS-Board/releases/latest">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+        Scarica per Windows
+      </a>
+      <a class="btn" href="prototipo/">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
-        Prova la bozza nel browser
+        Prova nel browser
       </a>
       <a class="btn" href="#" data-repo hidden>
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.530 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.220-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.290 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.690-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>
@@ -189,17 +195,17 @@
   <section id="tappe">
     <div class="wrap">
       <h2>A che punto siamo</h2>
-      <p class="sub">Nessuna versione da scaricare per ora: prima si definisce l'interfaccia, poi si costruisce l'app vera.</p>
+      <p class="sub">La prima versione di prova è pronta: serve <a href="https://vb-audio.com/Cable/">VB-CABLE</a> (gratuito) per mandare voce e suoni su Discord.</p>
       <div class="road">
-        <div class="card"><span class="tag now">In corso</span><h3>Bozza dell'interfaccia</h3><p>Funziona nel browser: griglia, editor, scorciatoie, modalità, pannello e player. Si prova da qui.</p></div>
-        <div class="card"><span class="tag">Prossimo</span><h3>App per Windows</h3><p>La stessa interfaccia dentro un'app Tauri, con l'audio gestito in Rust.</p></div>
-        <div class="card"><span class="tag">Poi</span><h3>Microfono virtuale e filtro</h3><p>Il dispositivo audio virtuale e la riduzione del rumore con RNNoise.</p></div>
-        <div class="card"><span class="tag">Poi</span><h3>Prima versione</h3><p>Installer, avvio con Windows e prima versione pubblica da scaricare.</p></div>
+        <div class="card"><span class="tag done">Fatto</span><h3>Interfaccia</h3><p>Griglia, editor, scorciatoie, modalità, pannello e player. Si prova anche nel browser.</p></div>
+        <div class="card"><span class="tag now">In test · 0.1.0</span><h3>App per Windows</h3><p>Installer, tasti globali, avvio con Windows, area di notifica, YouTube e uscita su VB-CABLE.</p></div>
+        <div class="card"><span class="tag">Prossimo</span><h3>Filtro RNNoise</h3><p>Riduzione del rumore più forte, tipo Krisp, e motore audio in Rust.</p></div>
+        <div class="card"><span class="tag">Poi</span><h3>Microfono «VibeS Board Mic»</h3><p>Un dispositivo virtuale proprio, senza installare VB-CABLE a parte.</p></div>
       </div>
       <div class="tech">
         <span><b>Tauri 2</b> · interfaccia</span>
-        <span><b>Rust + WASAPI</b> · audio</span>
-        <span><b>RNNoise</b> · rumore</span>
+        <span><b>Rust</b> · tasti e sistema</span>
+        <span><b>Web Audio</b> · mixer</span>
         <span><b>WAV 48 kHz</b> · archivio</span>
         <span><b>KLIPY</b> · GIF</span>
       </div>

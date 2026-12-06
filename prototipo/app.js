@@ -14,8 +14,9 @@ const STRINGS = { // chiave: [italiano, inglese]
   noise_on: ["Riduzione rumore: ON", "Noise reduction: ON"],
   noise_off: ["Riduzione rumore: OFF", "Noise reduction: OFF"],
   default_input: ["Microfono predefinito di Windows", "Windows default microphone"],
-  status: ["Uscita virtuale «VibeS Board Mic» attiva · ingresso: {mic} · {n} suoni",
-           "Virtual output «VibeS Board Mic» active · input: {mic} · {n} sounds"],
+  status: ["Uscita: {out} · ingresso: {mic} · {n} suoni", "Output: {out} · input: {mic} · {n} sounds"],
+  status_noout: ["Nessun cavo virtuale: i suoni escono dalle casse · {n} suoni",
+                 "No virtual cable: sounds play on the speakers · {n} sounds"],
   page_of: ["Pagina <b>{p}</b> di {n}", "Page <b>{p}</b> of {n}"],
   page_act: ["attivazione: {a}", "activation: {a}"],
   prev: ["Pagina precedente", "Previous page"], next: ["Pagina successiva", "Next page"],
@@ -30,17 +31,23 @@ const STRINGS = { // chiave: [italiano, inglese]
   input_dev: ["Ingresso originale", "Original input"],
   input_dev_sub: ["Il microfono fisico da usare.", "The physical microphone to use."],
   detect: ["Rileva microfoni", "Detect microphones"],
-  virtual_dev: ["Dispositivo virtuale", "Virtual device"],
-  virtual_dev_sub: ["Seleziona questo come microfono su Discord, OBS, giochi…",
-                    "Pick this as microphone in Discord, OBS, games…"],
+  virtual_dev: ["Uscita virtuale", "Virtual output"],
+  virtual_dev_sub: ["Qui VibeS Board manda microfono e suoni. Su Discord, OBS o nel gioco scegli come microfono «CABLE Output».",
+                    "VibeS Board sends mic and sounds here. In Discord, OBS or games pick «CABLE Output» as microphone."],
+  out_auto: ["Automatica · {d}", "Automatic · {d}"],
+  out_auto_none: ["nessun cavo trovato", "no cable found"],
+  out_none: ["Nessuna (suoni solo sulle casse)", "None (sounds on speakers only)"],
+  vb_missing: ["Per mandare voce e suoni su Discord serve un cavo audio virtuale gratuito: installa VB-CABLE, riavvia il PC e torna qui.",
+               "To send voice and sounds to Discord you need a free virtual audio cable: install VB-CABLE, restart the PC and come back."],
+  vb_get: ["Scarica VB-CABLE", "Get VB-CABLE"],
   monitor: ["Ascolta i suoni in cuffia", "Hear sounds in headphones"],
   monitor_sub: ["Oltre al microfono virtuale, riproduce i suoni anche sulle tue cuffie.",
                 "Besides the virtual mic, also plays sounds on your headphones."],
   mic_vol: ["Volume microfono", "Microphone volume"],
   sfx_vol: ["Volume suoni", "Sounds volume"],
   noise: ["Riduzione del rumore", "Noise reduction"],
-  noise_sub: ["Filtro AI tipo Krisp (RNNoise): toglie tastiera, ventole e rumori di fondo dal microfono.",
-              "Krisp-like AI filter (RNNoise): removes keyboard, fans and background noise from the mic."],
+  noise_sub: ["Toglie tastiera, ventole e rumori di fondo dal microfono prima di mandarlo all'uscita virtuale.",
+              "Removes keyboard, fans and background noise from the mic before sending it to the virtual output."],
   noise_enable: ["Attiva riduzione del rumore", "Enable noise reduction"],
   noise_enable_sub: ["Puoi attivarla anche dal pulsante nella Home.", "You can also toggle it from the Home."],
   noise_level: ["Intensità", "Strength"],
@@ -77,8 +84,11 @@ const STRINGS = { // chiave: [italiano, inglese]
           "Accepted formats: MP3, WAV, OGG, FLAC, M4A/AAC, OPUS, or a YouTube link."],
   info3: ["Ogni file viene convertito in WAV 48 kHz: parte all'istante e ha la stessa qualità di Discord.",
           "Each file is converted to 48 kHz WAV: instant playback, same quality as Discord."],
-  info4: ["Bozza: l'audio esce dalle casse e le scorciatoie funzionano solo con la finestra in primo piano. Nell'app vera funzioneranno ovunque.",
-          "Draft: audio plays on the speakers and shortcuts only work while the window is focused. In the real app they work everywhere."],
+  info4: ["Banco di prova nel browser: le scorciatoie funzionano solo con la finestra in primo piano e il download da YouTube è simulato.",
+          "Browser testbench: shortcuts only work while the window is focused and the YouTube download is simulated."],
+  info4_app: ["Le scorciatoie funzionano ovunque, anche a finestra chiusa: la X riduce VibeS Board nell'area di notifica. Per chiuderla usa il tasto in basso a sinistra.",
+              "Shortcuts work everywhere, even with the window closed: the X minimizes VibeS Board to the tray. To quit use the button at the bottom left."],
+  info1_web: ["Nel banco di prova i suoni restano nel database di questo browser.", "In the testbench sounds stay in this browser's database."],
   add_title: ["Aggiungi suono", "Add sound"],
   add_sub: ["Da un file sul PC o da un video YouTube.", "From a file on your PC or a YouTube video."],
   add_drop: ["Trascina qui un file audio", "Drop an audio file here"],
@@ -90,6 +100,8 @@ const STRINGS = { // chiave: [italiano, inglese]
   yt_bad: ["Questo non sembra un link YouTube valido.", "This doesn't look like a valid YouTube link."],
   yt_dl: ["Download dell'audio…", "Downloading audio…"],
   yt_conv: ["Conversione in WAV…", "Converting to WAV…"],
+  yt_tool: ["Preparazione del downloader (solo la prima volta)…", "Setting up the downloader (first time only)…"],
+  yt_fail: ["Download non riuscito: {e}", "Download failed: {e}"],
   yt_note: ["Bozza: il download è simulato e crea un suono di esempio. Nell'app vera l'audio verrà scaricato davvero.",
             "Draft: the download is simulated and creates a sample sound. The real app will actually download the audio."],
   ed_new: ["Nuovo suono", "New sound"], ed_edit: ["Modifica suono", "Edit sound"],
@@ -151,17 +163,10 @@ const STRINGS = { // chiave: [italiano, inglese]
   srch_ph: ["Cerca…", "Search…"],
   srch_gif: ["GIF", "GIFs"], srch_sticker: ["Sticker", "Stickers"],
   srch_empty: ["Nessun risultato.", "No results."],
-  srch_err: ["Ricerca non riuscita: controlla la connessione o la chiave API.", "Search failed: check the connection or the API key."],
-  srch_demo: ["Risultati di esempio: aggiungi una chiave API in Impostazioni › Immagini e GIF per quelli veri.",
-              "Sample results: add an API key in Settings › Images & GIFs for real ones."],
+  srch_demo: ["Risultati di esempio: manca la chiave KLIPY (file config.local.js).",
+              "Sample results: the KLIPY key is missing (config.local.js file)."],
+  srch_err: ["KLIPY non risponde. Controlla la connessione e riprova.", "KLIPY is not responding. Check your connection and try again."],
   srch_loading: ["Ricerca…", "Searching…"],
-  gifs: ["Immagini e GIF", "Images & GIFs"],
-  gifs_sub: ["Da dove arrivano le GIF quando cerchi un'immagine per un suono.", "Where GIFs come from when you search an image for a sound."],
-  gif_provider: ["Servizio", "Service"],
-  gif_provider_sub: ["Klipy è il sostituto più usato di Tenor (chiuso a giugno 2026); GIPHY è l'alternativa.",
-                     "Klipy is the most used Tenor replacement (shut down June 2026); GIPHY is the alternative."],
-  gif_key: ["Chiave API (solo bozza)", "API key (draft only)"],
-  gif_key_sub: ["Nell'app vera la chiave è già inclusa.", "In the real app the key is built in."],
   // pannello laterale e spostamento
   sp_title: ["Impostazioni suono", "Sound settings"],
   sp_close: ["Chiudi pannello", "Close panel"],
@@ -235,7 +240,7 @@ const DEFAULTS = {
   autostart: true, minimized: true,
   hkMode: "page",     // "page" = tasto di attivazione per pagina (predefinita) · "unique" = una combinazione per suono
   activators: {},     // indice pagina -> codice tasto, oppure "none"
-  gifProvider: "klipy", klipyKey: "", giphyKey: "",
+
   v: 2,
 };
 const S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem("vibes.settings") || "{}") };
@@ -246,6 +251,8 @@ if (!["unique", "page"].includes(S.hkMode)) S.hkMode = "page";
 if (!S.customerId) S.customerId = crypto.randomUUID();
 LANG = S.language;
 const save = () => localStorage.setItem("vibes.settings", JSON.stringify(S));
+// vecchie voci delle impostazioni (chiavi API inserite a mano nelle prime bozze)
+if (["gifProvider", "klipyKey", "giphyKey"].some(k => k in S)) { for (const k of ["gifProvider", "klipyKey", "giphyKey"]) delete S[k]; save(); }
 
 // -------------------------------------------------- archivio suoni (bozza) ---
 // Nell'app vera: cartella %APPDATA%\VibeS Board\sounds\*.wav + sounds.json
@@ -344,24 +351,44 @@ const keycaps = c => c.map(k => `<span class="keycap">${esc(keyName(k))}</span>`
 // tasti premuti in questo momento (serve per distinguere Ctrl sinistro da destro)
 const held = new Set();
 let recording = null;
-addEventListener("keydown", e => {
-  if (recording) return;
-  held.add(e.code);
-  if (e.repeat || MODS.has(e.code)) return;
-  if ($("#modalRoot").children.length) return;
-  const tag = document.activeElement?.tagName;
-  const others = [...held].filter(c => c !== e.code);
-  if (/INPUT|SELECT|TEXTAREA/.test(tag) && !others.length) return;
+// suoni che corrispondono al tasto appena premuto più quelli tenuti premuti
+function fireHotkey(code) {
+  const others = [...held].filter(c => c !== code);
   const hit = sounds.filter((s, i) => {
     const k = soundKeys(s, i);
-    if (!k || k[k.length - 1] !== e.code) return false;
+    if (!k || k[k.length - 1] !== code) return false;
     const need = k.slice(0, -1);
     return need.length === others.length && need.every(c => others.includes(c));
   });
-  if (hit.length) { e.preventDefault(); hit.forEach(trigger); }
+  hit.forEach(trigger);
+  return hit.length > 0;
+}
+// con la finestra in primo piano si ignorano i tasti mentre si scrive o con una finestra aperta
+function typingHere(code) {
+  if ($("#modalRoot").children.length) return true;
+  const tag = document.activeElement?.tagName;
+  return /INPUT|SELECT|TEXTAREA/.test(tag) && ![...held].some(c => c !== code);
+}
+// banco di prova (browser): solo con la finestra in primo piano
+addEventListener("keydown", e => {
+  if (recording || NATIVE.app) return;
+  held.add(e.code);
+  if (e.repeat || MODS.has(e.code) || typingHere(e.code)) return;
+  if (fireHotkey(e.code)) e.preventDefault();
 }, true);
-addEventListener("keyup", e => held.delete(e.code), true);
-addEventListener("blur", () => held.clear());
+addEventListener("keyup", e => { if (!NATIVE.app) held.delete(e.code); }, true);
+addEventListener("blur", () => { if (!NATIVE.app) held.clear(); });
+// app: tasti globali, anche con VibeS Board in secondo piano o nell'area di notifica
+let keysSeen = false;
+NATIVE.onKey((code, down) => {
+  if (!keysSeen) { keysSeen = true; NATIVE.log("tasti globali attivi, primo tasto:", code); }
+  if (!down) { held.delete(code); return; }
+  const repeat = held.has(code);
+  held.add(code);
+  if (repeat || recording || MODS.has(code)) return;
+  if (document.hasFocus() && typingHere(code)) return;
+  if (fireHotkey(code)) NATIVE.log("scorciatoia:", [...held].join("+"));
+});
 
 // registra una scorciatoia: "combo" = modificatori + tasto · "key" = un tasto normale · "any" = qualsiasi tasto
 function recordKeys(kind) {
@@ -370,7 +397,7 @@ function recordKeys(kind) {
     const finish = v => {
       removeEventListener("keydown", down, true);
       removeEventListener("keyup", up, true);
-      recording = null; held.clear();
+      recording = null; if (!NATIVE.app) held.clear();
       res(v);
     };
     const down = e => {
@@ -395,15 +422,61 @@ const buffers = new Map();   // id -> AudioBuffer
 // id -> { s, gain, insts: [{ src, t0 }], dur, paused, pausedAt }
 const playing = new Map();
 const MODES = ["restart", "pause", "stop", "overlap"];
+// Percorso dell'audio:
+//   microfono (con riduzione del rumore) ─┐
+//   suoni ────────────────────────────────┴─> uscita virtuale (es. "CABLE Input") ─> Discord/OBS
+//   suoni ─> cuffie (se "Ascolta i suoni in cuffia")
+// Senza cavo virtuale i suoni escono dall'uscita predefinita e il microfono non viene usato.
+let micGain, micSrc, micStream, monAc, monDest, sinkNow = "", micKey = "";
 function audio() {
   if (!ac) {
-    ac = new AudioContext({ sampleRate: 48000 });
+    ac = new AudioContext({ sampleRate: 48000, latencyHint: "interactive" });
     sfxGain = ac.createGain();
+    micGain = ac.createGain();
     sfxGain.connect(ac.destination);
+    micGain.connect(ac.destination);
+    applyRouting();
   }
   sfxGain.gain.value = S.sfxVol / 100;
   if (ac.state === "suspended") ac.resume();
   return ac;
+}
+async function applyRouting() {
+  if (!ac) return;
+  const v = virtualOut();
+  const sink = v ? v.id : "";
+  if (sink !== sinkNow && ac.setSinkId) {
+    try { await ac.setSinkId(sink); sinkNow = sink; } catch (e) { console.warn("uscita audio", e); }
+  }
+  const wantMon = !!v && S.monitor;
+  if (wantMon && !monAc) {
+    monAc = new AudioContext({ sampleRate: 48000, latencyHint: "interactive" });
+    monDest = ac.createMediaStreamDestination();
+    sfxGain.connect(monDest);
+    monAc.createMediaStreamSource(monDest.stream).connect(monAc.destination);
+  } else if (!wantMon && monAc) {
+    try { sfxGain.disconnect(monDest); } catch { /* già scollegato */ }
+    monAc.close(); monAc = monDest = null;
+  }
+  await startMic(!!v);
+  NATIVE.log("audio:", { uscita: v ? v.label : "predefinita (nessun cavo)", cuffie: wantMon, mic: !!micStream, rumore: S.noise, stato: ac.state });
+  renderHeader();
+}
+async function startMic(on) {
+  const key = on ? `${S.input}|${S.noise}` : "";
+  if (key === micKey) return applyGains();
+  micKey = key;
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micSrc?.disconnect(); micStream = micSrc = null; }
+  if (on) {
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: {
+        deviceId: S.input !== "default" ? { exact: S.input } : undefined,
+        noiseSuppression: S.noise, echoCancellation: false, autoGainControl: false } });
+      micSrc = ac.createMediaStreamSource(micStream);
+      micSrc.connect(micGain);
+    } catch (e) { micKey = ""; NATIVE.log("microfono non disponibile:", e); toast(T("t_mic")); }
+  }
+  applyGains();
 }
 async function bufferFor(s) {
   if (!buffers.has(s.id)) buffers.set(s.id, await audio().decodeAudioData(await s.blob.arrayBuffer()));
@@ -471,6 +544,7 @@ function stopAll() { [...playing.keys()].forEach(id => stopSound(id, true)); aft
 // volume del suono + "silenzia gli altri suoni" + "silenzia la mia voce"
 const active = () => [...playing.values()].filter(p => !p.paused);
 function applyGains() {
+  if (micGain) micGain.gain.value = voiceMuted() ? 0 : S.micVol / 100;
   const duck = active().some(p => p.s.opts?.muteOthers);
   for (const p of playing.values()) {
     const vol = (p.s.volume ?? 100) / 100;
@@ -493,17 +567,39 @@ function tick() {
 }
 
 // ------------------------------------------------------------ microfoni ---
-let mics = [];
+let mics = [], outs = [];
 async function listMics(askPermission = false) {
   try {
     if (askPermission) (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop());
     const devs = await navigator.mediaDevices.enumerateDevices();
-    mics = devs.filter(d => d.kind === "audioinput" && d.deviceId !== "default" && d.deviceId !== "communications")
+    const real = d => d.deviceId !== "default" && d.deviceId !== "communications";
+    mics = devs.filter(d => d.kind === "audioinput" && real(d))
       .map((d, i) => ({ id: d.deviceId, label: d.label || `Microfono ${i + 1}` }));
-  } catch {
+    outs = devs.filter(d => d.kind === "audiooutput" && real(d))
+      .map((d, i) => ({ id: d.deviceId, label: d.label || `Uscita ${i + 1}` }));
+    NATIVE.log("dispositivi:", { microfoni: mics.length, uscite: outs.map(o => o.label) });
+  } catch (e) {
+    NATIVE.log("elenco dispositivi non riuscito:", e);
     if (askPermission) toast(T("t_mic"));
   }
 }
+// cavo virtuale: VB-CABLE ("CABLE Input") o Voicemeeter, scelto in automatico se non indicato
+const VIRTUAL_RE = /CABLE Input|Voicemeeter (Input|AUX Input|VAIO3 Input)|VB-Audio Virtual/i;
+function virtualOut() {
+  if (S.output === "none") return null;
+  if (S.output && S.output !== "auto") return outs.find(o => o.id === S.output) || null;
+  return outs.find(o => VIRTUAL_RE.test(o.label)) || null;
+}
+const shortDev = l => l.replace(/\s*\(.*\)\s*$/, "");
+function statusText() {
+  const v = virtualOut();
+  return v ? T("status", { out: shortDev(v.label), mic: micLabel(), n: sounds.length }) : T("status_noout", { n: sounds.length });
+}
+navigator.mediaDevices?.addEventListener?.("devicechange", async () => {
+  await listMics(false);
+  renderSettings();
+  applyRouting();
+});
 const micLabel = () => S.input === "default" ? T("default_input")
   : (mics.find(m => m.id === S.input)?.label || T("default_input"));
 
@@ -561,7 +657,7 @@ function renderHeader() {
   chipNoise.innerHTML = I.noise + `<span class="lbl">${T(S.noise ? "noise_on" : "noise_off")}</span>`;
   $("#layoutSeg").innerHTML = LAYOUTS.map(l =>
     `<button data-layout="${l}" class="${l === S.layout ? "sel" : ""}">${l.replace("x", "×")}</button>`).join("");
-  $("#statusText").textContent = T("status", { mic: micLabel(), n: sounds.length });
+  $("#statusText").textContent = statusText();
 }
 
 // -------------------------------------------------------------- board ---
@@ -603,7 +699,7 @@ function renderBoard() {
   renderPager();
   renderEdges();
   renderGaps();
-  $("#statusText").textContent = T("status", { mic: micLabel(), n: sounds.length });
+  $("#statusText").textContent = statusText();
   renderPlayer();
 }
 
@@ -1063,7 +1159,7 @@ function openAddModal() {
       <img class="yt-thumb" alt="">
       <div class="yt-info"><b></b><div class="bar"><i></i></div></div>
     </div>
-    <p class="note">${T("yt_note")}</p>
+    ${NATIVE.app ? "" : `<p class="note">${T("yt_note")}</p>`}
     <div class="modal-foot"><button class="btn secondary" data-a="cancel">${T("cancel")}</button></div>
   </div></div>`);
   $("#modalRoot").append(back);
@@ -1097,7 +1193,8 @@ function openAddModal() {
     img.onerror = () => (img.style.visibility = "hidden");
     img.src = `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
     const label = status.querySelector("b"), bar = status.querySelector(".bar i");
-    // simulazione: nell'app vera qui c'è il download reale con l'avanzamento vero
+    if (NATIVE.app) return realDownload(id, label, bar);
+    // banco di prova: download simulato con un suono di esempio
     for (let p = 0; p <= 100; p += 4) {
       label.textContent = p < 75 ? T("yt_dl") : T("yt_conv");
       bar.style.width = p + "%";
@@ -1107,6 +1204,31 @@ function openAddModal() {
     const file = new File([await renderWav(buf, 0, buf.duration)], `youtube-${id}.wav`, { type: "audio/wav" });
     closeAddModal();
     openEditor(null, { file, buf, name: `YouTube ${id}` });
+  }
+  // app: yt-dlp scarica la traccia audio, poi la si apre nell'editor come un file normale
+  async function realDownload(id, label, bar) {
+    label.textContent = T("yt_dl"); bar.style.width = "0%";
+    const unlisten = await NATIVE.listen("yt-progress", p => {
+      label.textContent = T(p.stage === "tool" ? "yt_tool" : "yt_dl");
+      bar.style.width = Math.min(100, p.pct) + "%";
+    });
+    try {
+      const r = await NATIVE.invoke("yt_download", { url: `https://www.youtube.com/watch?v=${id}` });
+      label.textContent = T("yt_conv");
+      const bytes = await NATIVE.invoke("yt_take", { file: r.file });
+      const ext = (r.file.split(".").pop() || "m4a").toLowerCase();
+      const name = (r.title || `YouTube ${id}`).slice(0, 80);
+      const file = new File([bytes], `${name.replace(/[\\/:*?"<>|]/g, "_")}.${ext}`, { type: ext === "m4a" ? "audio/mp4" : "audio/webm" });
+      const buf = await audio().decodeAudioData(bytes.slice(0));
+      closeAddModal();
+      openEditor(null, { file, buf, name });
+    } catch (e) {
+      status.hidden = true;
+      err.textContent = T("yt_fail", { e: String(e?.message || e).slice(0, 160) });
+    } finally {
+      unlisten();
+      busy = false;
+    }
   }
   ytInput.addEventListener("keydown", e => { if (e.key === "Enter") download(); });
   ytInput.addEventListener("input", () => (err.textContent = ""));
@@ -1551,26 +1673,25 @@ async function openEditor(existing, fresh) {
 const asDataURL = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
 
 // ------------------------------------------------ ricerca GIF / immagini ---
-// Klipy (sostituto di Tenor) o GIPHY. Senza chiave API la bozza mostra risultati di esempio.
+// KLIPY. La chiave arriva da config.local.js (escluso da git); senza chiave si vedono risultati di esempio.
+const KLIPY_KEY = String(window.VIBES_CONFIG?.klipyKey || "").trim();
 let searchOpen = false;
 async function searchGifs(q, kind) {
-  const key = S[S.gifProvider + "Key"].trim();
+  const key = KLIPY_KEY;
   if (!key) return { demo: true, items: demoResults(q) };
-  if (S.gifProvider === "klipy") {
-    // documentazione: docs.klipy.com › GIF/Sticker Search API (locale = codice paese ISO 3166)
-    const url = `https://api.klipy.com/api/v1/${encodeURIComponent(key)}/${kind}/search?q=${encodeURIComponent(q)}` +
-      `&per_page=24&page=1&customer_id=${S.customerId}&locale=${LANG === "it" ? "it" : "us"}&content_filter=medium`;
-    const j = await (await fetch(url)).json();
-    return { items: (j.data?.data || []).map(it => ({ slug: it.slug, kind, q,
-      thumb: it.file?.sm?.gif?.url || it.file?.xs?.gif?.url, full: it.file?.md?.gif?.url || it.file?.sm?.gif?.url, title: it.title })) };
-  }
-  const url = `https://api.giphy.com/v1/${kind}/search?api_key=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}&limit=24&rating=pg-13&lang=${LANG}`;
-  const j = await (await fetch(url)).json();
-  return { items: (j.data || []).map(d => ({ thumb: d.images?.fixed_width_small?.url, full: d.images?.fixed_width?.url, title: d.title })) };
+  // documentazione: docs.klipy.com › GIF/Sticker Search API (locale = codice paese ISO 3166)
+  const url = `https://api.klipy.com/api/v1/${encodeURIComponent(key)}/${kind}/search?q=${encodeURIComponent(q)}` +
+    `&per_page=24&page=1&customer_id=${S.customerId}&locale=${LANG === "it" ? "it" : "us"}&content_filter=medium`;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("klipy " + r.status);
+  const j = await r.json();
+  return { items: (j.data?.data || []).map(it => ({ slug: it.slug, kind, q,
+    thumb: it.file?.sm?.gif?.url || it.file?.xs?.gif?.url, full: it.file?.md?.gif?.url || it.file?.sm?.gif?.url, title: it.title })) };
 }
 // Klipy chiede di segnalare quale GIF è stata scelta (migliora i risultati, nessun dato personale)
 function registerShare(it) {
-  const key = S.klipyKey.trim();
+  const key = KLIPY_KEY;
+  if (!key) return;
   fetch(`https://api.klipy.com/api/v1/${encodeURIComponent(key)}/${it.kind}/share/${encodeURIComponent(it.slug)}`, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ customer_id: S.customerId, q: it.q }),
@@ -1604,7 +1725,7 @@ function openImageSearch(initial) {
       </div>
       <p class="note" data-msg></p>
       <div class="results"></div>
-      <div class="powered">Powered by ${S.gifProvider === "klipy" ? "KLIPY" : "GIPHY"}</div>
+      <div class="powered">Powered by KLIPY</div>
       <div class="modal-foot"><button class="btn secondary" data-a="cancel">${T("cancel")}</button></div>
     </div></div>`);
     $("#modalRoot").append(back);
@@ -1640,7 +1761,7 @@ function openImageSearch(initial) {
       const pick = e.target.closest("[data-pick]");
       if (pick) {
         const it = res._items[+pick.dataset.pick];
-        if (it.slug && S.gifProvider === "klipy") registerShare(it);
+        if (it.slug) registerShare(it);
         return done(it.full);
       }
       const a = e.target.closest("[data-a]")?.dataset.a;
@@ -1723,13 +1844,18 @@ function renderSettings() {
         `<select data-s="input"><option value="default">${esc(T("default_input"))}</option>
           ${mics.map(m => `<option value="${esc(m.id)}" ${m.id === S.input ? "selected" : ""}>${esc(m.label)}</option>`).join("")}</select>
          <button class="icon-btn" data-a="detect" title="${T("detect")}">${I.refresh}</button>`) +
-      row(T("virtual_dev"), T("virtual_dev_sub"), `<input type="text" value="VibeS Board Mic" readonly>`) +
+      row(T("virtual_dev"), T("virtual_dev_sub"),
+        `<select data-s="output">
+          <option value="auto" ${!S.output || S.output === "auto" ? "selected" : ""}>${esc(T("out_auto", { d: (S.output === "none" || !outs.find(o => VIRTUAL_RE.test(o.label))) ? T("out_auto_none") : shortDev(outs.find(o => VIRTUAL_RE.test(o.label)).label) }))}</option>
+          ${outs.map(o => `<option value="${esc(o.id)}" ${o.id === S.output ? "selected" : ""}>${esc(o.label)}</option>`).join("")}
+          <option value="none" ${S.output === "none" ? "selected" : ""}>${esc(T("out_none"))}</option></select>`) +
+      (outs.some(o => VIRTUAL_RE.test(o.label)) ? "" :
+        `<div class="vb-warn"><p>${T("vb_missing")}</p><button class="btn primary" data-a="vbcable">${I.download}${T("vb_get")}</button></div>`) +
       row(T("monitor"), T("monitor_sub"), toggle("monitor")) +
       row(T("mic_vol"), "", slider("micVol")) +
       row(T("sfx_vol"), "", slider("sfxVol"))),
     card(T("noise"), T("noise_sub"),
-      row(T("noise_enable"), T("noise_enable_sub"), toggle("noise")) +
-      row(T("noise_level"), T("noise_level_sub"), slider("noiseLevel"), S.noise ? "" : "disabled")),
+      row(T("noise_enable"), T("noise_enable_sub"), toggle("noise"))),
     card(T("board"), T("board_sub"), `<div class="choices">
       ${LAYOUTS.map(l => choice("layout", l, l.replace("x", " × "), miniGrid(l))).join("")}</div>`),
     card(T("shortcuts"), T("shortcuts_sub"), `<div class="choices" style="margin-bottom:14px">
@@ -1737,18 +1863,12 @@ function renderSettings() {
       ${wide("hkMode", "unique", T("mode_unique"), T("mode_unique_sub"))}</div>` +
       (S.hkMode === "page" ? `<p class="hk-note" style="margin:0 0 12px">${T("act_home_note")}</p>` : "") +
       row(T("hk_reset_all"), T("hk_reset_all_sub"), `<button class="btn secondary" data-a="hk-reset">${I.refresh}${T("hk_default")}</button>`)),
-    card(T("gifs"), T("gifs_sub"),
-      row(T("gif_provider"), T("gif_provider_sub"), `<div class="seg">
-        <button data-gp="klipy" class="${S.gifProvider === "klipy" ? "sel" : ""}">KLIPY</button>
-        <button data-gp="giphy" class="${S.gifProvider === "giphy" ? "sel" : ""}">GIPHY</button></div>`) +
-      row(T("gif_key"), T("gif_key_sub"),
-        `<input type="text" spellcheck="false" data-s="${S.gifProvider}Key" value="${esc(S[S.gifProvider + "Key"])}" placeholder="${S.gifProvider === "klipy" ? "Klipy app key" : "GIPHY api key"}">`)),
     card(T("startup"), T("startup_sub"),
       row(T("autostart"), T("autostart_sub"), toggle("autostart")) +
       row(T("minimized"), T("minimized_sub"), toggle("minimized"))),
     card(T("info"), T("info_sub"), `<div class="info">
-      <p>${T("info1", { p: "<code>%APPDATA%\\VibeS Board\\sounds</code>" })}</p>
-      <p>${T("info2")}</p><p>${T("info3")}</p><p>${T("info4")}</p></div>`),
+      <p>${NATIVE.app ? T("info1", { p: `<code>${esc(dataDir)}</code>` }) : T("info1_web")}</p>
+      <p>${T("info2")}</p><p>${T("info3")}</p><p>${T(NATIVE.app ? "info4_app" : "info4")}</p></div>`),
   ].join("");
 }
 
@@ -1763,13 +1883,12 @@ $("#settingsBody").addEventListener("click", async e => {
     renderSettings(); renderBoard(); sizeBoard();
     return;
   }
-  const gp = e.target.closest("[data-gp]");
-  if (gp) { S.gifProvider = gp.dataset.gp; save(); renderSettings(); return; }
   if (e.target.closest('[data-a="hk-reset"]')) {
     for (const s of sounds) { s.hotkey = null; s.key = null; await db.put(s); }
     renderBoard(); toast(T("t_hk_reset"));
   }
-  if (e.target.closest('[data-a="detect"]')) { await listMics(true); renderSettings(); renderHeader(); }
+  if (e.target.closest('[data-a="detect"]')) { await listMics(true); renderSettings(); renderHeader(); applyRouting(); }
+  if (e.target.closest('[data-a="vbcable"]')) NATIVE.openUrl("https://vb-audio.com/Cable/");
 });
 $("#settingsBody").addEventListener("input", e => {
   const k = e.target.dataset.s;
@@ -1779,15 +1898,18 @@ $("#settingsBody").addEventListener("input", e => {
   else S[k] = e.target.value;
   save();
   if (k === "sfxVol" && sfxGain) sfxGain.gain.value = S.sfxVol / 100;
-  if (k === "noise") renderSettings();
+  if (k === "micVol") applyGains();
+  if (k === "noise" || k === "output") renderSettings();
   if (k === "noise" || k === "input") renderHeader();
+  if (["output", "input", "noise", "monitor"].includes(k)) { audio(); applyRouting(); }
+  if (k === "autostart" || k === "minimized") syncAutostart();
 });
 
 // ---------------------------------------------------------------- eventi ---
 document.querySelectorAll(".nav-btn[data-page]").forEach(b => b.addEventListener("click", () => showPage(b.dataset.page)));
-$("#powerBtn").addEventListener("click", () => toast(T("t_quit")));
+$("#powerBtn").addEventListener("click", () => NATIVE.app ? NATIVE.invoke("quit") : toast(T("t_quit")));
 $("#stopAll").addEventListener("click", stopAll);
-$("#chipNoise").addEventListener("click", () => { S.noise = !S.noise; save(); renderHeader(); renderSettings(); });
+$("#chipNoise").addEventListener("click", () => { S.noise = !S.noise; save(); renderHeader(); renderSettings(); applyRouting(); });
 $("#chipMic").addEventListener("click", () => showPage("settings"));
 $("#layoutSeg").addEventListener("click", e => { const l = e.target.closest("[data-layout]")?.dataset.layout; if (l) setLayout(l); });
 
@@ -1821,12 +1943,22 @@ board.addEventListener("drop", e => {
 });
 
 // ----------------------------------------------------------------- avvio ---
+// avvio con Windows: una voce nel registro dell'utente, aggiornata quando cambia l'impostazione
+let dataDir = "";
+function syncAutostart() {
+  if (NATIVE.app) NATIVE.invoke("set_autostart", { enabled: !!S.autostart, minimized: !!S.minimized }).catch(e => console.warn(e));
+}
 (async () => {
   applyTheme();
-  await listMics(false);
+  if (NATIVE.app) dataDir = await NATIVE.invoke("data_dir").catch(() => "");
+  await listMics(NATIVE.app); // nell'app il permesso al microfono è già concesso
+  syncAutostart();
   await loadSounds();
   renderStatic();
   renderSettings();
   renderBoard();
   showPage("home");
+  NATIVE.log("avvio", { versione: "0.1.0", suoni: sounds.length, scorciatoie: S.hkMode });
+  if (NATIVE.app) setTimeout(async () => NATIVE.log("tasti globali:", await NATIVE.invoke("keys_status")), 1500);
+  if (NATIVE.app) audio(); // nell'app il microfono va subito all'uscita virtuale, senza aspettare un clic
 })();

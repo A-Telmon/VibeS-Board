@@ -1,0 +1,53 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "VibeS Board",
+  "version": "0.1.0",
+  "identifier": "com.atelmon.vibesboard",
+  "build": {
+    "frontendDist": "../prototipo"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "VibeS Board",
+        "width": 1280,
+        "height": 860,
+        "minWidth": 960,
+        "minHeight": 660,
+        "center": true,
+        "visible": false,
+        "backgroundColor": "#140a24",
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --disable-http-cache"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Toleman",
+    "copyright": "© 2026 Toleman",
+    "category": "Music",
+    "shortDescription": "Soundboard leggera per Windows",
+    "longDescription": "Soundboard per Windows con microfono virtuale, riduzione del rumore e scorciatoie globali.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Italian", "English"],
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}

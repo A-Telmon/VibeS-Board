@@ -19,3 +19,12 @@ node_modules/
 dist/
 target/
 src-tauri/target/
+
+# chiave KLIPY e altre impostazioni locali
+prototipo/config.local.js
+
+# file generati da Tauri
+src-tauri/gen/
+
+# installer pronti da caricare nelle release di GitHub
+release/
