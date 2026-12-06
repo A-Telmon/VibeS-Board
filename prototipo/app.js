@@ -32,8 +32,23 @@ const STRINGS = { // chiave: [italiano, inglese]
   input_dev_sub: ["Il microfono fisico da usare.", "The physical microphone to use."],
   detect: ["Rileva microfoni", "Detect microphones"],
   virtual_dev: ["Uscita virtuale", "Virtual output"],
-  virtual_dev_sub: ["Qui VibeS Board manda microfono e suoni. Su Discord, OBS o nel gioco scegli come microfono «CABLE Output».",
-                    "VibeS Board sends mic and sounds here. In Discord, OBS or games pick «CABLE Output» as microphone."],
+  virtual_dev_sub: ["Dove VibeS Board manda microfono e suoni. «Automatica» usa VB-CABLE.",
+                    "Where VibeS Board sends mic and sounds. «Automatic» uses VB-CABLE."],
+  vmic: ["Microfono virtuale", "Virtual microphone"],
+  vmic_sub: ["Discord, OBS e i giochi sentono questo microfono: la tua voce (con la riduzione del rumore) e i suoni insieme.",
+             "Discord, OBS and games hear this microphone: your voice (with noise reduction) and the sounds together."],
+  vmic_steps: ["<b>Serve VB-CABLE</b>, un cavo audio virtuale gratuito che fa da tubo: tutto il resto lo fa VibeS Board.<ol><li>Scarica il pacchetto dal sito ufficiale ed estrai lo zip.</li><li>Apri <b>VBCABLE_Setup_x64.exe</b> come amministratore e premi <b>Install Driver</b>.</li><li>Riavvia il PC e torna qui.</li></ol>",
+               "<b>VB-CABLE is needed</b>, a free virtual audio cable that acts as the pipe: VibeS Board does everything else.<ol><li>Download the package from the official site and extract the zip.</li><li>Open <b>VBCABLE_Setup_x64.exe</b> as administrator and press <b>Install Driver</b>.</li><li>Restart the PC and come back here.</li></ol>"],
+  vmic_check: ["Controlla di nuovo", "Check again"],
+  vmic_found: ["VB-CABLE è installato. Dagli il nome <b>«VibeS Board Mic»</b>, così su Discord e nei giochi lo riconosci subito (Windows chiede una conferma).",
+               "VB-CABLE is installed. Name it <b>«VibeS Board Mic»</b> so you spot it right away in Discord and games (Windows asks for confirmation)."],
+  vmic_rename: ["Rinomina", "Rename"],
+  vmic_ready: ["Pronto. Su Discord, OBS o nel gioco scegli come microfono <b>«{m}»</b>.",
+               "Ready. In Discord, OBS or games pick <b>«{m}»</b> as microphone."],
+  vmic_restore: ["Nomi originali", "Original names"],
+  t_vmic_ok: ["Fatto: ora il microfono si chiama «VibeS Board Mic».", "Done: the microphone is now called «VibeS Board Mic»."],
+  t_vmic_back: ["Ripristinati i nomi di VB-CABLE.", "VB-CABLE names restored."],
+  t_vmic_fail: ["Non è stato possibile rinominarlo: {e}", "Couldn't rename it: {e}"],
   out_auto: ["Automatica · {d}", "Automatic · {d}"],
   out_auto_none: ["nessun cavo trovato", "no cable found"],
   out_none: ["Nessuna (suoni solo sulle casse)", "None (sounds on speakers only)"],
@@ -132,6 +147,7 @@ const STRINGS = { // chiave: [italiano, inglese]
   t_quit: ["Nell'app vera qui si chiude il programma (o si riduce nell'area di notifica).",
            "In the real app this quits (or minimizes to tray)."],
   t_mic: ["Permesso al microfono negato.", "Microphone permission denied."],
+  t_mic_busy: ["Il microfono non si apre: Windows non lo rende disponibile (scollegalo e ricollegalo, o prova con Impostazioni › Suono › Prova microfono).", "The microphone won't open: Windows isn't making it available (unplug and replug it, or try Settings › Sound › Test microphone)."],
   confirm_remove: ["Rimuovere «{n}»?", "Remove «{n}»?"],
   // tasto di attivazione sopra la griglia
   act_bar: ["Tasto di attivazione · pagina {p}", "Activation key · page {p}"],
@@ -474,7 +490,7 @@ async function startMic(on) {
         noiseSuppression: S.noise, echoCancellation: false, autoGainControl: false } });
       micSrc = ac.createMediaStreamSource(micStream);
       micSrc.connect(micGain);
-    } catch (e) { micKey = ""; NATIVE.log("microfono non disponibile:", e); toast(T("t_mic")); }
+    } catch (e) { micKey = ""; NATIVE.log("microfono non disponibile:", e); micErr(e); }
   }
   applyGains();
 }
@@ -569,22 +585,55 @@ function tick() {
 // ------------------------------------------------------------ microfoni ---
 let mics = [], outs = [];
 async function listMics(askPermission = false) {
+  // il permesso serve solo per avere i nomi dei dispositivi: se il microfono non si apre
+  // (occupato, driver bloccato) l'elenco si fa lo stesso
+  if (askPermission) {
+    try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop()); }
+    catch (e) { NATIVE.log("prova microfono non riuscita:", e); micErr(e); }
+  }
   try {
-    if (askPermission) (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop());
     const devs = await navigator.mediaDevices.enumerateDevices();
     const real = d => d.deviceId !== "default" && d.deviceId !== "communications";
-    mics = devs.filter(d => d.kind === "audioinput" && real(d))
+    mics = devs.filter(d => d.kind === "audioinput" && real(d) && !VIRTUAL_IN_RE.test(d.label))
       .map((d, i) => ({ id: d.deviceId, label: d.label || `Microfono ${i + 1}` }));
     outs = devs.filter(d => d.kind === "audiooutput" && real(d))
       .map((d, i) => ({ id: d.deviceId, label: d.label || `Uscita ${i + 1}` }));
-    NATIVE.log("dispositivi:", { microfoni: mics.length, uscite: outs.map(o => o.label) });
+    NATIVE.log("dispositivi:", { microfoni: mics.map(m => m.label), uscite: outs.map(o => o.label) });
   } catch (e) {
     NATIVE.log("elenco dispositivi non riuscito:", e);
-    if (askPermission) toast(T("t_mic"));
   }
+}
+// un solo avviso per tipo di errore, con la causa vera
+let micErrShown = "";
+function micErr(e) {
+  const k = e?.name === "NotAllowedError" || e?.name === "SecurityError" ? "t_mic" : "t_mic_busy";
+  if (micErrShown === k) return;
+  micErrShown = k;
+  toast(T(k));
 }
 // cavo virtuale: VB-CABLE ("CABLE Input") o Voicemeeter, scelto in automatico se non indicato
 const VIRTUAL_RE = /CABLE Input|Voicemeeter (Input|AUX Input|VAIO3 Input)|VB-Audio Virtual/i;
+// ingressi virtuali: non sono microfoni veri (sceglierli farebbe rientrare l'audio in sé stesso)
+const VIRTUAL_IN_RE = /VB-Audio Virtual|CABLE Output|VibeS Board Mic|Voicemeeter Out/i;
+// stato di VB-CABLE letto da Windows (solo nell'app): { installed, mic, out, renamed }
+let cable = null;
+async function checkCable() {
+  if (!NATIVE.app) return;
+  try { cable = await NATIVE.invoke("cable_status"); NATIVE.log("vb-cable:", cable); }
+  catch (e) { NATIVE.log("vb-cable non letto:", e); }
+}
+async function renameCable(restore) {
+  try {
+    cable = await NATIVE.invoke("cable_rename", { restore });
+    NATIVE.log("vb-cable rinominato:", cable);
+    toast(T(restore ? "t_vmic_back" : "t_vmic_ok"));
+  } catch (e) {
+    NATIVE.log("vb-cable rinomina non riuscita:", String(e));
+    toast(T("t_vmic_fail", { e: String(e) }));
+  }
+  await listMics(false);
+  renderSettings(); renderHeader(); applyRouting();
+}
 function virtualOut() {
   if (S.output === "none") return null;
   if (S.output && S.output !== "auto") return outs.find(o => o.id === S.output) || null;
@@ -593,10 +642,11 @@ function virtualOut() {
 const shortDev = l => l.replace(/\s*\(.*\)\s*$/, "");
 function statusText() {
   const v = virtualOut();
-  return v ? T("status", { out: shortDev(v.label), mic: micLabel(), n: sounds.length }) : T("status_noout", { n: sounds.length });
+  const name = cable?.installed && /VB-Audio Virtual/i.test(v?.label || "") ? cable.mic : v && shortDev(v.label);
+  return v ? T("status", { out: name, mic: micLabel(), n: sounds.length }) : T("status_noout", { n: sounds.length });
 }
 navigator.mediaDevices?.addEventListener?.("devicechange", async () => {
-  await listMics(false);
+  await Promise.all([listMics(false), checkCable()]);
   renderSettings();
   applyRouting();
 });
@@ -1824,6 +1874,24 @@ function row(label, sub, ctl, extra = "") {
 const toggle = (key) => `<label class="toggle"><input type="checkbox" data-s="${key}" ${S[key] ? "checked" : ""}><span></span></label>`;
 const slider = (key) => `<input type="range" min="0" max="100" data-s="${key}" value="${S[key]}"><span class="val" data-v="${key}">${S[key]}%</span>`;
 
+// pannello del microfono virtuale: manca VB-CABLE → istruzioni · trovato → rinomina · pronto
+function vmicPanel() {
+  const hasOut = outs.some(o => VIRTUAL_RE.test(o.label));
+  if (!NATIVE.app) return hasOut ? "" :
+    `<div class="vb-warn"><p>${T("vb_missing")}</p><button class="btn primary" data-a="vbcable">${I.download}${T("vb_get")}</button></div>`;
+  if (!cable?.installed && !hasOut) return `<div class="vmic">
+      <div class="vmic-text">${T("vmic_steps")}</div>
+      <div class="vmic-btns"><button class="btn primary" data-a="vbcable">${I.download}${T("vb_get")}</button>
+        <button class="btn secondary" data-a="vmic-check">${I.refresh}${T("vmic_check")}</button></div></div>`;
+  if (cable?.installed && !cable.renamed) return `<div class="vmic">
+      <div class="vmic-text">${T("vmic_found")}</div>
+      <div class="vmic-btns"><button class="btn primary" data-a="vmic-rename">${I.mic}${T("vmic_rename")}</button></div></div>`;
+  const m = cable?.installed ? cable.mic : (outs.find(o => VIRTUAL_RE.test(o.label))?.label || "").replace(/Input/i, "Output");
+  return `<div class="vmic ok">
+      <div class="vmic-text">${T("vmic_ready", { m: esc(shortDev(m)) })}</div>
+      ${cable?.renamed ? `<div class="vmic-btns"><button class="btn secondary" data-a="vmic-restore">${T("vmic_restore")}</button></div>` : ""}</div>`;
+}
+
 function renderSettings() {
   const choice = (group, key, label, iconSvg = "") =>
     `<button class="choice ${iconSvg ? "" : "short"} ${S[group] === key ? "sel" : ""}" data-choice="${group}" data-key="${key}">${iconSvg}${label}</button>`;
@@ -1849,8 +1917,7 @@ function renderSettings() {
           <option value="auto" ${!S.output || S.output === "auto" ? "selected" : ""}>${esc(T("out_auto", { d: (S.output === "none" || !outs.find(o => VIRTUAL_RE.test(o.label))) ? T("out_auto_none") : shortDev(outs.find(o => VIRTUAL_RE.test(o.label)).label) }))}</option>
           ${outs.map(o => `<option value="${esc(o.id)}" ${o.id === S.output ? "selected" : ""}>${esc(o.label)}</option>`).join("")}
           <option value="none" ${S.output === "none" ? "selected" : ""}>${esc(T("out_none"))}</option></select>`) +
-      (outs.some(o => VIRTUAL_RE.test(o.label)) ? "" :
-        `<div class="vb-warn"><p>${T("vb_missing")}</p><button class="btn primary" data-a="vbcable">${I.download}${T("vb_get")}</button></div>`) +
+      vmicPanel() +
       row(T("monitor"), T("monitor_sub"), toggle("monitor")) +
       row(T("mic_vol"), "", slider("micVol")) +
       row(T("sfx_vol"), "", slider("sfxVol"))),
@@ -1889,6 +1956,9 @@ $("#settingsBody").addEventListener("click", async e => {
   }
   if (e.target.closest('[data-a="detect"]')) { await listMics(true); renderSettings(); renderHeader(); applyRouting(); }
   if (e.target.closest('[data-a="vbcable"]')) NATIVE.openUrl("https://vb-audio.com/Cable/");
+  if (e.target.closest('[data-a="vmic-check"]')) { await Promise.all([listMics(false), checkCable()]); renderSettings(); renderHeader(); applyRouting(); }
+  if (e.target.closest('[data-a="vmic-rename"]')) await renameCable(false);
+  if (e.target.closest('[data-a="vmic-restore"]')) await renameCable(true);
 });
 $("#settingsBody").addEventListener("input", e => {
   const k = e.target.dataset.s;
@@ -1951,7 +2021,7 @@ function syncAutostart() {
 (async () => {
   applyTheme();
   if (NATIVE.app) dataDir = await NATIVE.invoke("data_dir").catch(() => "");
-  await listMics(NATIVE.app); // nell'app il permesso al microfono è già concesso
+  await Promise.all([listMics(NATIVE.app), checkCable()]); // nell'app il permesso al microfono è già concesso
   syncAutostart();
   await loadSounds();
   renderStatic();

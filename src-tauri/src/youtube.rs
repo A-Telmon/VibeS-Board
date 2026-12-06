@@ -74,6 +74,20 @@ fn pct_of(line: &str) -> Option<f32> {
     line[..p].split_whitespace().last()?.parse().ok()
 }
 
+/// Legge un flusso riga per riga fino alla fine, anche se contiene byte non UTF-8.
+/// Non smettere mai di leggere: se il tubo si chiude, yt-dlp fallisce con "OSError: [Errno 22]".
+fn each_line(r: impl Read, mut f: impl FnMut(String)) {
+    let mut r = BufReader::new(r);
+    let mut buf = Vec::new();
+    loop {
+        buf.clear();
+        match r.read_until(b'\n', &mut buf) {
+            Ok(0) | Err(_) => break,
+            Ok(_) => f(String::from_utf8_lossy(&buf).trim_end().to_string()),
+        }
+    }
+}
+
 fn run(app: AppHandle, url: String) -> Result<Downloaded, String> {
     let ok_url = url.starts_with("https://www.youtube.com/")
         || url.starts_with("https://youtube.com/")
@@ -92,6 +106,7 @@ fn run(app: AppHandle, url: String) -> Result<Downloaded, String> {
         }
     }
     let template = dir.join("%(id)s.%(ext)s");
+    let info = dir.join("info.txt");
     let mut child = {
         use std::os::windows::process::CommandExt;
         Command::new(&exe)
@@ -108,14 +123,21 @@ fn run(app: AppHandle, url: String) -> Result<Downloaded, String> {
                 "--progress",
                 "--max-filesize",
                 "200M",
-                "--print",
+                // titolo e percorso in un file UTF-8: dalla console arriverebbero nella codifica di
+                // Windows (es. le virgolette “ ” si rovinano) e il resto dell'output andrebbe perso
+                "--print-to-file",
                 "before_dl:title",
-                "--print",
-                "after_move:filepath",
-                "-o",
             ])
+            .arg(&info)
+            .args(["--print-to-file", "after_move:filepath"])
+            .arg(&info)
+            .arg("-o")
             .arg(&template)
+            .arg("--")
             .arg(&url)
+            .env("PYTHONIOENCODING", "utf-8")
+            .env("PYTHONUTF8", "1")
+            .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .creation_flags(NO_WINDOW)
@@ -129,29 +151,30 @@ fn run(app: AppHandle, url: String) -> Result<Downloaded, String> {
     let app2 = app.clone();
     let err_thread = std::thread::spawn(move || {
         let mut last = String::new();
-        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+        each_line(stderr, |line| {
             if let Some(p) = pct_of(&line) {
                 let _ = app2.emit("yt-progress", Progress { stage: "download", pct: p });
             } else if !line.trim().is_empty() {
                 last = line;
             }
-        }
+        });
         last
     });
-    let mut printed = Vec::new();
-    for line in BufReader::new(child.stdout.take().unwrap()).lines().map_while(Result::ok) {
+    each_line(child.stdout.take().unwrap(), |line| {
         if let Some(p) = pct_of(&line) {
             let _ = app.emit("yt-progress", Progress { stage: "download", pct: p });
-        } else if !line.trim().is_empty() {
-            printed.push(line);
         }
-    }
+    });
     let status = child.wait().map_err(err)?;
     let last_err = err_thread.join().unwrap_or_default();
     if !status.success() {
         return Err(if last_err.is_empty() { "download non riuscito".into() } else { last_err });
     }
-    // righe stampate: prima il titolo, poi il percorso del file
+    // righe scritte da --print-to-file: prima il titolo, poi il percorso del file
+    let printed: Vec<String> = std::fs::read(&info)
+        .map(|b| String::from_utf8_lossy(&b).lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect())
+        .unwrap_or_default();
+    let _ = std::fs::remove_file(&info);
     let file = printed
         .iter()
         .rev()

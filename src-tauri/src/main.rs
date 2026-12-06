@@ -3,6 +3,7 @@
 // che il browser non può fare: tasti globali, area di notifica, avvio con Windows, YouTube.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod cable;
 mod keys;
 mod youtube;
 
@@ -72,7 +73,7 @@ fn data_dir(app: AppHandle) -> String {
         .unwrap_or_default()
 }
 
-/// Registro per la versione di prova: %LOCALAPPDATA%\com.atelmon.vibesboardibes.log
+/// Registro per la versione di prova: %LOCALAPPDATA%\com.atelmon.vibesboard\vibes.log
 /// (errori e stato dell'audio, utile quando qualcosa non va). Si azzera oltre 1 MB.
 #[tauri::command]
 fn log_line(app: AppHandle, line: String) {
@@ -138,6 +139,11 @@ fn allow_microphone(app: &AppHandle) {
 }
 
 fn main() {
+    // copia avviata come amministratore solo per rinominare VB-CABLE: lo fa ed esce subito,
+    // prima del controllo "una sola istanza"
+    if let Some(code) = cable::handle_cli() {
+        std::process::exit(code);
+    }
     tauri::Builder::default()
         // una sola VibeS Board alla volta: riaprirla porta in primo piano quella già attiva
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
@@ -192,7 +198,9 @@ fn main() {
             log_line,
             keys::keys_status,
             youtube::yt_download,
-            youtube::yt_take
+            youtube::yt_take,
+            cable::cable_status,
+            cable::cable_rename
         ])
         .run(tauri::generate_context!())
         .expect("errore all'avvio di VibeS Board");

@@ -5,7 +5,7 @@ con riduzione del rumore e scorciatoie da tastiera.
 
 > **Stato: versione di prova 0.1.0.** L'installer per Windows è nella pagina **Releases** del progetto
 > (note in [RELEASE_NOTES.md](RELEASE_NOTES.md)). Per mandare voce e suoni su Discord serve
-> [VB-CABLE](https://vb-audio.com/Cable/), gratuito.
+> [VB-CABLE](https://vb-audio.com/Cable/), gratuito: l'app guida l'installazione e lo rinomina in «VibeS Board Mic».
 
 ![VibeS Board](assets/screenshot.jpg)
 
@@ -14,7 +14,7 @@ con riduzione del rumore e scorciatoie da tastiera.
 - **Aggiungere suoni** trascinando un file (MP3, WAV, OGG, FLAC, M4A, OPUS) o incollando un link di YouTube.
 - **Editor di taglio** sulla forma d'onda, con taglio automatico dei silenzi.
 - **Scorciatoie globali** (anche con l'app in secondo piano): Ctrl sinistro + tastierino numerico, oppure un tasto di attivazione per ogni pagina.
-- **Microfono + suoni** mandati insieme al cavo virtuale, con riduzione del rumore e ascolto in cuffia.
+- **Microfono + suoni** mandati insieme al microfono virtuale «VibeS Board Mic», con riduzione del rumore e ascolto in cuffia.
 - **Modalità di riproduzione**: ricomincia, pausa, ferma, sovrapponi; opzioni "ferma gli altri", "silenzia gli altri", "silenzia la mia voce", "ripeti".
 - **Volume per singolo suono**, pannello laterale con le impostazioni che si salvano da sole.
 - **Spostare i suoni** trascinandoli (anche tra pagine) o con tasto destro › Sposta.
@@ -66,12 +66,16 @@ Poi apri `http://localhost:8790`. Con GitHub Pages attivo si prova anche online 
 | Immagini e GIF | **KLIPY**: si salva solo l'indirizzo della GIF, mai il file (regole di KLIPY); alla scelta si avvisa KLIPY (`share`) e si mostra "Powered by KLIPY". La chiave è in `prototipo/config.local.js`, escluso da git | — |
 | Avvio | voce nel registro dell'utente (`HKCU\...\Run`), con `--minimized` per partire nell'area di notifica | — |
 
-## Punto aperto: il dispositivo audio virtuale
-Windows non permette a un programma normale di creare un microfono virtuale: serve un **driver audio firmato**.
-Le strade possibili sono:
-1. **VB-CABLE** (gratuito, molto diffuso): **è la strada usata in 0.1.0**. L'app lo rileva e ci manda l'audio; va installato a parte (licenza da verificare se lo si vuole includere nell'installer).
-2. **Driver virtuale open source** (es. *Virtual-Audio-Driver* su GitHub): si può includere nell'installer, ma va firmato.
-3. Driver proprio: la soluzione più pulita (il dispositivo si chiama "VibeS Board Mic"), ma richiede la firma Microsoft, che costa ed è lunga da ottenere.
+## Il microfono virtuale
+Windows non permette a un programma di creare un microfono virtuale senza un **driver audio firmato da Microsoft**
+(serve un certificato EV a pagamento). Per questo VibeS Board usa **VB-CABLE** (gratuito) solo come "tubo":
+- l'utente lo installa dal sito ufficiale (la licenza non permette di includerlo nell'installer); l'app lo spiega passo per passo;
+- l'app lo riconosce da sola e, con una conferma da amministratore, rinomina i suoi dispositivi in Windows:
+  **"VibeS Board Mic"** (il microfono da scegliere su Discord) e "VibeS Board Interno" (dove l'app manda l'audio).
+  Dalle impostazioni si possono ripristinare i nomi originali;
+- microfono vero, riduzione del rumore, mix e volumi li fa tutti VibeS Board.
+
+Un driver proprio resta possibile più avanti: basterebbe cambiare il dispositivo di destinazione.
 
 Schema: microfono vero → riduzione del rumore (se attiva) → mixer (+ suoni) → cavo virtuale → Discord/OBS/giochi.
 In parallelo i suoni vanno anche alle cuffie, se è attiva l'opzione "Ascolta i suoni in cuffia".
