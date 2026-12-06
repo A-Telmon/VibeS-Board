@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VibeS Board — soundboard leggera per Windows</title>
+<meta name="description" content="Soundboard leggera per Windows: suoni nel microfono di Discord, OBS e giochi, con riduzione del rumore e scorciatoie da tastiera. Progetto in sviluppo.">
+<meta property="og:title" content="VibeS Board">
+<meta property="og:description" content="Soundboard leggera per Windows con microfono virtuale, riduzione del rumore e scorciatoie. In sviluppo.">
+<meta property="og:image" content="assets/screenshot.jpg">
+<meta name="theme-color" content="#140a24">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff3fa4'/%3E%3Cstop offset='1' stop-color='%2322e4ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='36' height='36' rx='10' fill='%23140a24' stroke='url(%23g)' stroke-width='3'/%3E%3Cpath d='M14 15v10M18 11v18M22 16v8M26 13v14' stroke='url(%23g)' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #140a24; --bg2: #1a0d2f; --card: #21113a; --border: #3a1f5e;
+    --text: #f4eaff; --muted: #a58fca; --pink: #ff3fa4; --cyan: #22e4ff;
+    --glow-pink: 0 0 18px rgba(255, 63, 164, .55); --glow-cyan: 0 0 18px rgba(34, 228, 255, .5);
+    --grad: linear-gradient(135deg, var(--pink), var(--cyan));
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--text); line-height: 1.55;
+    background:
+      radial-gradient(900px 500px at 85% -5%, rgba(255, 63, 164, .18), transparent 60%),
+      radial-gradient(800px 500px at 0% 30%, rgba(34, 228, 255, .10), transparent 60%),
+      var(--bg);
+  }
+  a { color: inherit; }
+  .wrap { width: min(1120px, 100% - 48px); margin: 0 auto; }
+
+  /* barra in alto */
+  nav { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px); background: rgba(20, 10, 36, .75); border-bottom: 1px solid var(--border); }
+  nav .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; text-decoration: none; }
+  .brand svg { width: 32px; height: 32px; }
+  nav .links { display: flex; gap: 22px; margin-left: auto; font-size: 14.5px; }
+  nav .links a { color: var(--muted); text-decoration: none; }
+  nav .links a:hover { color: var(--pink); }
+  [hidden] { display: none !important; }
+
+  /* pulsanti */
+  .btn {
+    display: inline-flex; align-items: center; gap: 9px; height: 48px; padding: 0 22px; border-radius: 14px;
+    font-weight: 700; font-size: 15px; text-decoration: none; border: 1px solid var(--border); background: var(--card);
+    transition: transform .15s, box-shadow .15s, border-color .15s;
+  }
+  .btn svg { width: 18px; height: 18px; }
+  .btn:hover { transform: translateY(-2px); border-color: var(--cyan); box-shadow: var(--glow-cyan); }
+  .btn.primary { border: 0; background: var(--grad); color: #fff; box-shadow: var(--glow-pink); }
+  .btn.primary:hover { box-shadow: 0 0 26px rgba(255, 63, 164, .75); }
+
+  /* apertura */
+  .hero { padding: 72px 0 40px; text-align: center; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 99px; font-size: 13px; font-weight: 700;
+    border: 1px solid var(--cyan); color: var(--cyan); box-shadow: var(--glow-cyan); background: rgba(34, 228, 255, .06);
+  }
+  .badge i { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  h1 { font-size: clamp(44px, 7vw, 84px); line-height: 1; margin: 22px 0 18px; letter-spacing: -2px; }
+  h1 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 22px rgba(255, 63, 164, .35)); }
+  .lead { font-size: clamp(17px, 2vw, 20px); color: var(--muted); max-width: 640px; margin: 0 auto 30px; }
+  .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .shot {
+    margin: 56px auto 0; max-width: 900px; border-radius: 22px; padding: 6px; background: var(--grad);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .5), 0 0 60px rgba(255, 63, 164, .25);
+  }
+  .shot img { display: block; width: 100%; height: auto; border-radius: 17px; }
+
+  /* sezioni */
+  section { padding: 72px 0 24px; }
+  h2 { font-size: clamp(28px, 3.4vw, 38px); margin: 0 0 10px; letter-spacing: -.5px; }
+  .sub { color: var(--muted); margin: 0 0 34px; max-width: 640px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 22px; transition: border-color .2s, transform .2s; }
+  .card:hover { border-color: var(--pink); transform: translateY(-3px); }
+  .card .ic { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; margin-bottom: 14px; color: #fff; background: var(--grad); }
+  .card .ic svg { width: 22px; height: 22px; }
+  .card h3 { margin: 0 0 6px; font-size: 17px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+  /* catena audio */
+  .chain { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; }
+  .step { flex: 1 1 150px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px 16px; text-align: center; }
+  .step b { display: block; font-size: 15px; }
+  .step span { font-size: 13px; color: var(--muted); }
+  .step.hl { border-color: var(--pink); box-shadow: var(--glow-pink); }
+  .arrow { align-self: center; color: var(--cyan); font-size: 22px; }
+  .note { margin-top: 18px; color: var(--muted); font-size: 14px; }
+
+  /* tappe */
+  .road { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; margin-bottom: 10px; border: 1px solid var(--border); color: var(--muted); }
+  .tag.now { border-color: var(--pink); color: var(--pink); }
+
+  .tech { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+  .tech span { padding: 8px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); font-size: 14px; }
+  .tech b { color: var(--cyan); }
+
+  footer { margin-top: 80px; padding: 30px 0 40px; border-top: 1px solid var(--border); color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+  @media (max-width: 700px) { nav .links { display: none; } .arrow { display: none; } .hero { padding-top: 48px; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#">
+      <svg viewBox="0 0 40 40"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3fa4"/><stop offset="1" stop-color="#22e4ff"/></linearGradient></defs><rect x="2" y="2" width="36" height="36" rx="10" fill="none" stroke="url(#lg)" stroke-width="3"/><path d="M10 20v0M14 15v10M18 11v18M22 16v8M26 13v14M30 19v2" stroke="url(#lg)" stroke-width="3" stroke-linecap="round"/></svg>
+      VibeS Board
+    </a>
+    <div class="links">
+      <a href="#funzioni">Funzioni</a>
+      <a href="#come-funziona">Come funziona</a>
+      <a href="#tappe">Tappe</a>
+      <a href="prototipo/">Prova la bozza</a>
+      <a href="#" data-repo hidden>GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="badge"><i></i>In sviluppo · bozza dell'interfaccia</span>
+    <h1>La tua soundboard,<br><span>dritta nel microfono.</span></h1>
+    <p class="lead">VibeS Board è una soundboard leggera per Windows: parte con il sistema, manda i tuoi suoni su Discord, OBS e nei giochi e pulisce la tua voce dal rumore di fondo.</p>
+    <div class="cta">
+      <a class="btn primary" href="prototipo/">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+        Prova la bozza nel browser
+      </a>
+      <a class="btn" href="#" data-repo hidden>
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.530 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.220-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.290 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.690-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>
+        Codice su GitHub
+      </a>
+    </div>
+    <div class="shot"><img src="assets/screenshot.jpg" alt="La griglia dei suoni di VibeS Board con il pannello delle impostazioni aperto e il player in basso" width="800" height="835"></div>
+  </div>
+</header>
+
+<main>
+  <section id="funzioni">
+    <div class="wrap">
+      <h2>Tutto quello che serve, niente di più</h2>
+      <p class="sub">Pensata per avviarsi in un attimo e restare in background senza pesare sul PC.</p>
+      <div class="grid">
+        <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+          <h3>Microfono virtuale</h3><p>Il tuo microfono e i suoni escono insieme da un unico dispositivo: lo scegli in Discord, OBS o nel gioco e basta.</p></div>
+        <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg></div>
+          <h3>Riduzione del rumore</h3><p>Tastiera, ventole e rumori di fondo spariscono con un interruttore, senza servizi esterni.</p></div>
+        <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></div>
+          <h3>Griglia e pagine</h3><p>3×3, 4×2, 4×3 o 5×3, con emoji, immagini o GIF. Più pagine, tutte sempre attive, e suoni da spostare trascinandoli.</p></div>
+        <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></div>
+          <h3>Scorciatoie globali</h3><p>Ctrl + tastierino numerico, oppure un tasto di attivazione diverso per ogni pagina. Funzionano anche a finestra chiusa.</p></div>
+        <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg></div>
+          <h3>Editor di taglio</h3><p>Forma d'onda con i picchi di volume, maniglie per scegliere inizio e fine e taglio automatico dei silenzi.</p></div>
+        <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></div>
+          <h3>Suoni da file o YouTube</h3><p>Trascina MP3, WAV, OGG, FLAC, M4A o OPUS, oppure incolla un link: il suono viene convertito e salvato nell'app.</p></div>
+        <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></div>
+          <h3>Modalità di riproduzione</h3><p>Ricomincia, pausa, ferma o sovrapponi. In più: ripeti, ferma o silenzia gli altri suoni e silenzia la tua voce mentre suona.</p></div>
+        <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2"/></svg></div>
+          <h3>Leggera e veloce</h3><p>Pochi MB, si avvia con Windows in meno di un secondo e i suoni partono all'istante.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="come-funziona">
+    <div class="wrap">
+      <h2>Come funziona</h2>
+      <p class="sub">La voce e i suoni vengono mescolati dentro l'app e mandati a un microfono virtuale.</p>
+      <div class="chain">
+        <div class="step"><b>Il tuo microfono</b><span>quello che scegli</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>Riduzione rumore</b><span>se attiva</span></div>
+        <div class="arrow">→</div>
+        <div class="step hl"><b>Mixer + suoni</b><span>VibeS Board</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>Microfono virtuale</b><span>«VibeS Board Mic»</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>Discord · OBS · giochi</b><span>lo selezioni lì</span></div>
+      </div>
+      <p class="note">In parallelo puoi sentire i suoni anche in cuffia.</p>
+    </div>
+  </section>
+
+  <section id="tappe">
+    <div class="wrap">
+      <h2>A che punto siamo</h2>
+      <p class="sub">Nessuna versione da scaricare per ora: prima si definisce l'interfaccia, poi si costruisce l'app vera.</p>
+      <div class="road">
+        <div class="card"><span class="tag now">In corso</span><h3>Bozza dell'interfaccia</h3><p>Funziona nel browser: griglia, editor, scorciatoie, modalità, pannello e player. Si prova da qui.</p></div>
+        <div class="card"><span class="tag">Prossimo</span><h3>App per Windows</h3><p>La stessa interfaccia dentro un'app Tauri, con l'audio gestito in Rust.</p></div>
+        <div class="card"><span class="tag">Poi</span><h3>Microfono virtuale e filtro</h3><p>Il dispositivo audio virtuale e la riduzione del rumore con RNNoise.</p></div>
+        <div class="card"><span class="tag">Poi</span><h3>Prima versione</h3><p>Installer, avvio con Windows e prima versione pubblica da scaricare.</p></div>
+      </div>
+      <div class="tech">
+        <span><b>Tauri 2</b> · interfaccia</span>
+        <span><b>Rust + WASAPI</b> · audio</span>
+        <span><b>RNNoise</b> · rumore</span>
+        <span><b>WAV 48 kHz</b> · archivio</span>
+        <span><b>KLIPY</b> · GIF</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>VibeS Board · progetto in sviluppo</span>
+    <span><a href="prototipo/">Prova la bozza</a><span data-repo-sep hidden> · </span><a href="#" data-repo hidden>GitHub</a></span>
+  </div>
+</footer>
+
+<script>
+  // su GitHub Pages (utente.github.io/repo/) i link a GitHub puntano da soli alla repository
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/);
+  if (m) {
+    const repo = location.pathname.split("/").filter(Boolean)[0];
+    const url = `https://github.com/${m[1]}/${repo || m[1] + ".github.io"}`;
+    document.querySelectorAll("[data-repo]").forEach(a => { a.href = url; a.hidden = false; });
+    document.querySelector("[data-repo-sep]").hidden = false;
+  }
+</script>
+</body>
+</html>

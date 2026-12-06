@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VibeS Board</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <!-- Barra laterale (come Gmail Purge Tool: icone + tooltip, spegnimento in basso) -->
+  <nav class="sidebar">
+    <div class="logo" id="logo"></div>
+    <button class="nav-btn" data-page="home" data-tip-key="nav_home"></button>
+    <button class="nav-btn" data-page="settings" data-tip-key="nav_settings"></button>
+    <div class="spacer"></div>
+    <button class="nav-btn" id="powerBtn" data-tip-key="nav_quit"></button>
+  </nav>
+
+  <!-- HOME -->
+  <main class="page" id="page-home">
+    <header class="page-head">
+      <div>
+        <h1>VibeS Board</h1>
+        <p class="sub" data-t="home_sub"></p>
+      </div>
+      <div class="head-controls">
+        <button class="chip" id="chipMic"></button>
+        <button class="chip" id="chipNoise"></button>
+        <div class="seg" id="layoutSeg"></div>
+        <button class="btn secondary" id="stopAll"></button>
+      </div>
+    </header>
+    <div class="home-body">
+      <section class="board-wrap" id="boardWrap">
+        <div class="act-bar" id="actBar" hidden></div>
+        <div class="act-bar move-bar" id="moveBar" hidden></div>
+        <div class="board" id="board"></div>
+        <div class="pager" id="pager"></div>
+        <div class="edge left" id="edgeL" hidden></div>
+        <div class="edge right" id="edgeR" hidden></div>
+      </section>
+      <aside class="sound-panel" id="soundPanel" hidden></aside>
+    </div>
+    <div class="player empty" id="player"></div>
+    <footer class="statusbar">
+      <span class="dot live"></span><span id="statusText"></span>
+    </footer>
+  </main>
+
+  <!-- IMPOSTAZIONI -->
+  <main class="page scroll" id="page-settings">
+    <header class="page-head plain">
+      <div>
+        <h1 data-t="nav_settings"></h1>
+        <p class="sub" data-t="settings_sub"></p>
+      </div>
+    </header>
+    <div id="settingsBody"></div>
+  </main>
+</div>
+
+<input type="file" id="filePick" accept="audio/*,.mp3,.wav,.ogg,.oga,.flac,.m4a,.aac,.opus,.webm" hidden>
+<input type="file" id="imgPick" accept="image/*" hidden>
+<div id="gapLayer" class="gap-layer"></div>
+<div id="modalRoot"></div>
+<div id="ctxMenu" class="ctx" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>

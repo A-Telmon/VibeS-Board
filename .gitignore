@@ -1,0 +1,21 @@
+# impostazioni locali di Claude Code / editor
+.claude/
+.vscode/
+.idea/
+
+# sistema
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# file temporanei e chiavi
+*.log
+*.tmp
+.env
+.env.*
+
+# app finale (Tauri / Rust / Node), per quando ci sarà
+node_modules/
+dist/
+target/
+src-tauri/target/
