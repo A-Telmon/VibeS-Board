@@ -17,12 +17,22 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WM_SYSKEYDOWN, WM_SYSKEYUP,
 };
 
-#[derive(Clone, Copy, Serialize)]
+#[derive(Clone, Serialize)]
 struct KeyEvent {
     vk: u32,
     sc: u32,
     ext: bool,
     down: bool,
+    // tasti davvero premuti adesso (codici virtuali): se un rilascio si è perso, per esempio
+    // mentre era in primo piano una finestra da amministratore, l'interfaccia lo scopre da qui
+    held: Vec<u32>,
+}
+
+/// Tasti fisicamente premuti in questo momento.
+fn pressed_now() -> Vec<u32> {
+    use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
+    // 0x01-0x06 sono i tasti del mouse: non servono
+    (0x08u32..=0xFE).filter(|&vk| unsafe { GetAsyncKeyState(vk as i32) } as u16 & 0x8000 != 0).collect()
 }
 
 static TX: OnceLock<Sender<KeyEvent>> = OnceLock::new();
@@ -53,6 +63,7 @@ unsafe extern "system" fn hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRE
                     sc: k.scanCode,
                     ext: k.flags.0 & LLKHF_EXTENDED.0 != 0,
                     down,
+                    held: Vec::new(),
                 });
             }
         }
@@ -66,7 +77,10 @@ pub fn start(app: AppHandle) {
         return;
     }
     std::thread::spawn(move || {
-        for ev in rx {
+        for mut ev in rx {
+            if ev.down {
+                ev.held = pressed_now();
+            }
             let _ = app.emit("vibes-key", ev);
         }
     });

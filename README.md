@@ -1,25 +1,45 @@
 # VibeS Board
 
+**Italiano** · [English](README.en.md)
+
 Soundboard leggera per Windows: manda i tuoi suoni nel microfono di Discord, OBS e dei giochi,
-con riduzione del rumore e scorciatoie da tastiera.
+con riduzione del rumore, scorciatoie da tastiera e un editor per montare i suoni.
 
 > **Stato: versione di prova 0.1.0.** L'installer per Windows è nella pagina **Releases** del progetto
 > (note in [RELEASE_NOTES.md](RELEASE_NOTES.md)). Per mandare voce e suoni su Discord serve
 > [VB-CABLE](https://vb-audio.com/Cable/), gratuito: l'app guida l'installazione e lo rinomina in «VibeS Board Mic».
 
-![VibeS Board](assets/screenshot.jpg)
+![La griglia dei suoni di VibeS Board con il pannello del suono aperto e il player in basso](assets/screenshot.jpg)
 
 ## Cosa fa
 - **Griglia di suoni** 3×3, 4×2, 4×3 o 5×3, con emoji, immagini o GIF come icona; più pagine, tutte sempre attive.
 - **Aggiungere suoni** trascinando un file (MP3, WAV, OGG, FLAC, M4A, OPUS) o incollando un link di YouTube.
-- **Editor di taglio** sulla forma d'onda, con taglio automatico dei silenzi.
 - **Scorciatoie globali** (anche con l'app in secondo piano): Ctrl sinistro + tastierino numerico, oppure un tasto di attivazione per ogni pagina.
-- **Microfono + suoni** mandati insieme al microfono virtuale «VibeS Board Mic», con riduzione del rumore e ascolto in cuffia.
+- **Microfono + suoni** mandati insieme al microfono virtuale «VibeS Board Mic», con riduzione del rumore a rete neurale,
+  indicatore del livello della voce e volume del microfono fino al 200%.
+- **Ascolto in cuffia**: i suoni si sentono anche sulle cuffie o casse vere, mai nel cavo virtuale.
+- **Microfono predefinito di Windows** (opzione): mentre l'app è aperta «VibeS Board Mic» diventa il predefinito, alla chiusura torna il tuo.
 - **Modalità di riproduzione**: ricomincia, pausa, ferma, sovrapponi; opzioni "ferma gli altri", "silenzia gli altri", "silenzia la mia voce", "ripeti".
-- **Volume per singolo suono**, pannello laterale con le impostazioni che si salvano da sole.
-- **Spostare i suoni** trascinandoli (anche tra pagine) o con tasto destro › Sposta.
+- **Volume per singolo suono** fino al 200% (oltre il 100% può distorcere, apposta), pannello laterale con le impostazioni che si salvano da sole.
+- **Spostare e duplicare i suoni** trascinandoli (anche tra pagine) o con il tasto destro.
 - **Player** in basso con l'ultimo suono usato e un tasto per tornare alla sua pagina.
 - Tema scuro viola con rosa e azzurro neon, tema chiaro, italiano e inglese.
+
+## Editor di montaggio
+![L'editor di montaggio con un taglio, una parte al 250%, una parte da ripetere ed effetti attivi](assets/editor.jpg)
+
+Si apre aggiungendo un suono o con *Taglia audio*. L'ascolto nell'editor va solo nelle tue cuffie, non nel microfono virtuale,
+e fa già sentire tutte le modifiche.
+- **Forma d'onda con zoom** (rotellina, Maiusc+rotellina per scorrere) e **testina** da spostare anche durante l'ascolto.
+- **Inizio e fine** con le maniglie, **taglio dei silenzi** automatico.
+- **Parte selezionata** (trascinando sulla forma d'onda): tagliarla, cambiarne il **volume** (fino al 400%) o farla **ripetere**
+  quando il suono è in loop. Le parti tagliate restano visibili e si rimettono con un clic.
+- **Tempo e tono**: dissolvenze in entrata e in uscita, velocità da 0,25× a 4×, tono in semitoni senza cambiare la velocità,
+  silenzio all'inizio, al contrario, normalizza volume.
+- **Effetti**: bassi, distorsione, radio/telefono, eco e riverbero.
+- Ogni valore si può anche scrivere a mano; **Ctrl+Z** annulla.
+
+L'originale resta salvato insieme alle modifiche: riaprendo l'editor si può cambiare tutto di nuovo.
 
 ## Compilare l'app
 Servono [Rust](https://rustup.rs), Node.js e gli strumenti C++ di Visual Studio (Build Tools).
@@ -48,7 +68,8 @@ Poi apri `http://localhost:8790`. Con GitHub Pages attivo si prova anche online 
 | Percorso | Contenuto |
 |---|---|
 | `prototipo/` | l'interfaccia, usata sia dall'app sia dal banco di prova: `index.html`, `style.css`, `app.js`, `native.js` (ponte con Windows) |
-| `src-tauri/` | l'app per Windows in Rust: tasti globali, area di notifica, avvio con Windows, download da YouTube |
+| `prototipo/vendor/noise/` | filtro di riduzione del rumore (GTCRN e noise gate, in WebAssembly) |
+| `src-tauri/` | l'app per Windows in Rust: tasti globali, area di notifica, avvio con Windows, download da YouTube, VB-CABLE e microfono predefinito |
 | `index.html` | pagina web del progetto (per GitHub Pages) |
 | `assets/` | immagini per la pagina, il README e l'icona dell'app |
 
@@ -56,12 +77,14 @@ Poi apri `http://localhost:8790`. Con GitHub Pages attivo si prova anche online 
 | Tema | In 0.1.0 | Più avanti |
 |---|---|---|
 | Tecnologia | **Tauri 2** (Rust + WebView2 di Windows): installer di pochi MB, avvio rapido; l'interfaccia è la stessa del banco di prova | — |
-| Audio | Web Audio dentro WebView2, uscita scelta con `setSinkId` (cavo virtuale) e seconda uscita per le cuffie | motore in Rust (WASAPI con `cpal`) per latenza ancora più bassa |
-| Riduzione rumore | filtro integrato di WebView2 (`noiseSuppression`) | **RNNoise** (crate `nnnoiseless`), più forte, tipo Krisp |
+| Audio | Web Audio dentro WebView2, uscita scelta con `setSinkId` (cavo virtuale) e seconda uscita per le cuffie; limitatore solo sulla voce | motore in Rust (WASAPI con `cpal`) per latenza ancora più bassa |
+| Riduzione rumore | rete neurale **GTCRN** (WebAssembly) più noise gate, due livelli: *Forte* e *Massimo* | — |
+| Montaggio | rendering con `OfflineAudioContext`; cambio di tono a velocità invariata con WSOLA; eco, riverbero (convoluzione), filtri e distorsione di Web Audio | — |
 | Formato interno | **WAV PCM 48 kHz 16 bit**: parte all'istante, è il formato di Discord e Windows | — |
 | Formati accettati | MP3, WAV, OGG, FLAC, M4A/AAC, OPUS, convertiti in WAV al caricamento | — |
 | Suoni da YouTube | **yt-dlp** scaricato al primo uso (non nell'installer); si prende solo la traccia audio, quindi non serve ffmpeg | — |
 | Scorciatoie globali | hook di tastiera di Windows (`WH_KEYBOARD_LL`): distingue Ctrl sinistro e destro e funziona a finestra chiusa | — |
+| Microfono predefinito | interfaccia `IPolicyConfig` di Windows (la stessa del pannello Audio); il microfono di prima si rimette alla chiusura | — |
 | Archivio | database di WebView2 in `%LOCALAPPDATA%\com.atelmon.vibesboard` | cartella `sounds\` con file WAV, facile da copiare |
 | Immagini e GIF | **KLIPY**: si salva solo l'indirizzo della GIF, mai il file (regole di KLIPY); alla scelta si avvisa KLIPY (`share`) e si mostra "Powered by KLIPY". La chiave è in `prototipo/config.local.js`, escluso da git | — |
 | Avvio | voce nel registro dell'utente (`HKCU\...\Run`), con `--minimized` per partire nell'area di notifica | — |

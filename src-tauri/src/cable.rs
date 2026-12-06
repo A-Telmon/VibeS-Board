@@ -34,7 +34,7 @@ fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
-unsafe fn read_str(dev: &IMMDevice, key: &windows::Win32::Foundation::PROPERTYKEY) -> String {
+pub(crate) unsafe fn read_str(dev: &IMMDevice, key: &windows::Win32::Foundation::PROPERTYKEY) -> String {
     let Ok(store) = dev.OpenPropertyStore(STGM_READ) else { return String::new() };
     let Ok(v) = store.GetValue(key) else { return String::new() };
     match PropVariantToStringAlloc(&v) {
@@ -48,18 +48,26 @@ unsafe fn read_str(dev: &IMMDevice, key: &windows::Win32::Foundation::PROPERTYKE
 }
 
 /// Il dispositivo di VB-CABLE per una direzione (eRender = "CABLE Input", eCapture = "CABLE Output").
-unsafe fn find(en: &IMMDeviceEnumerator, flow: EDataFlow) -> Option<IMMDevice> {
+/// VB-CABLE ha anche un'uscita a 16 canali ("CABLE In 16ch") sullo stesso cavo: si usa quella stereo.
+pub(crate) unsafe fn find(en: &IMMDeviceEnumerator, flow: EDataFlow) -> Option<IMMDevice> {
     let col = en.EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE).ok()?;
+    let mut fallback = None;
     for i in 0..col.GetCount().ok()? {
         let Ok(dev) = col.Item(i) else { continue };
-        if read_str(&dev, &PKEY_DeviceInterface_FriendlyName) == CABLE_IFACE {
-            return Some(dev);
+        if read_str(&dev, &PKEY_DeviceInterface_FriendlyName) != CABLE_IFACE {
+            continue;
         }
+        let desc = read_str(&dev, &PKEY_Device_DeviceDesc).to_lowercase().replace(' ', "");
+        if desc.contains("16ch") {
+            fallback.get_or_insert(dev);
+            continue;
+        }
+        return Some(dev);
     }
-    None
+    if flow == eRender { None } else { fallback }
 }
 
-unsafe fn enumerator() -> Result<IMMDeviceEnumerator, String> {
+pub(crate) unsafe fn enumerator() -> Result<IMMDeviceEnumerator, String> {
     let _ = CoInitializeEx(None, COINIT_MULTITHREADED); // già inizializzato va bene lo stesso
     CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).map_err(|e| e.to_string())
 }

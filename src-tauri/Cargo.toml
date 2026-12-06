@@ -16,6 +16,7 @@ serde_json = "1"
 ureq = { version = "2", features = ["native-certs"] }
 winreg = "0.55"
 webview2-com = "0.39"
+windows-core = "0.62" # serve alla macro #[interface] (IPolicyConfig in defmic.rs)
 windows = { version = "0.62", features = [
   "Win32_Foundation",
   "Win32_UI_WindowsAndMessaging",
@@ -25,9 +26,11 @@ windows = { version = "0.62", features = [
   "Win32_System_Com_StructuredStorage",
   "Win32_System_Variant",
   "Win32_System_Threading",
+  "Win32_Security",
   "Win32_UI_Shell",
   "Win32_UI_Shell_PropertiesSystem",
   "Win32_Devices_FunctionDiscovery",
+  "Win32_UI_Input_KeyboardAndMouse",
 ] }
 
 [profile.release]

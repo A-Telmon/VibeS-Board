@@ -59,12 +59,35 @@ const STRINGS = { // chiave: [italiano, inglese]
   monitor_sub: ["Oltre al microfono virtuale, riproduce i suoni anche sulle tue cuffie.",
                 "Besides the virtual mic, also plays sounds on your headphones."],
   mic_vol: ["Volume microfono", "Microphone volume"],
+  mic_vol_sub: ["Sopra il 100% la voce viene amplificata. Un limitatore evita che gracchi.", "Above 100% your voice is amplified. A limiter keeps it from distorting."],
+  mic_level: ["Livello della voce", "Voice level"],
+  mic_level_sub: ["Quello che arriva a Discord, dopo la riduzione del rumore. Mentre parli la barra deve diventare azzurra: se resta grigia alza il volume del microfono.",
+                  "What reaches Discord, after noise reduction. While you talk the bar should turn blue: if it stays grey, raise the microphone volume."],
+  lvl_silent: ["silenzio", "silent"], lvl_voice: ["voce", "voice"], lvl_loud: ["troppo forte", "too loud"],
   sfx_vol: ["Volume suoni", "Sounds volume"],
   noise: ["Riduzione del rumore", "Noise reduction"],
   noise_sub: ["Toglie tastiera, ventole e rumori di fondo dal microfono prima di mandarlo all'uscita virtuale.",
               "Removes keyboard, fans and background noise from the mic before sending it to the virtual output."],
   noise_enable: ["Attiva riduzione del rumore", "Enable noise reduction"],
   noise_enable_sub: ["Puoi attivarla anche dal pulsante nella Home.", "You can also toggle it from the Home."],
+  nr_mode: ["Livello", "Level"],
+  nr_mode_sub: ["Entrambi usano un filtro a rete neurale per la voce. «Massimo» chiude anche il microfono quando non parli: spariscono i click di tastiera e mouse tra una frase e l'altra.",
+                "Both use a neural voice filter. «Maximum» also closes the mic when you're not talking: keyboard and mouse clicks between sentences disappear."],
+  nr_strong: ["Forte", "Strong"], nr_max: ["Massimo", "Maximum"],
+  mon_out: ["Cuffie o casse", "Headphones or speakers"],
+  mon_out_sub: ["Dove senti i suoni. Mai il cavo virtuale, altrimenti non li sentiresti.",
+                "Where you hear the sounds. Never the virtual cable, or you wouldn't hear them."],
+  mon_auto: ["Automatica · {d}", "Automatic · {d}"],
+  win_default_virtual: ["<b>Attenzione:</b> l'uscita predefinita di Windows è <b>{d}</b>, quindi tutto l'audio del PC finisce nel cavo virtuale e tu non lo senti. Installando VB-CABLE capita spesso. Apri le impostazioni audio e scegli le tue cuffie o casse come uscita.",
+                        "<b>Warning:</b> the Windows default output is <b>{d}</b>, so all PC audio goes into the virtual cable and you can't hear it. This often happens when installing VB-CABLE. Open the sound settings and pick your headphones or speakers as output."],
+  win_sound: ["Impostazioni audio", "Sound settings"],
+  win_fix: ["Usa {d}", "Use {d}"],
+  t_win_fixed: ["Fatto: l'audio del PC ora esce da {d}.", "Done: PC audio now plays on {d}."],
+  vmic_def: ["Microfono predefinito di Windows mentre l'app è aperta", "Windows default microphone while the app is open"],
+  vmic_def_sub: ["Giochi e programmi che usano il microfono predefinito sentono «VibeS Board Mic». Quando chiudi l'app Windows torna al microfono predefinito che usavi prima.",
+                 "Games and apps using the default microphone hear «VibeS Board Mic». When you close the app Windows goes back to the default microphone you used before."],
+  t_vmic_def_fail: ["Non è stato possibile cambiare il microfono predefinito: {e}", "Couldn't change the default microphone: {e}"],
+  t_nr_fallback: ["Filtro avanzato non disponibile: uso la riduzione del rumore di base.", "Advanced filter unavailable: using basic noise reduction."],
   noise_level: ["Intensità", "Strength"],
   noise_level_sub: ["Più alta = più silenzio, ma la voce può risultare meno naturale.",
                     "Higher = more silence, but the voice may sound less natural."],
@@ -75,8 +98,8 @@ const STRINGS = { // chiave: [italiano, inglese]
   shortcuts_sub: ["Tutte le pagine sono sempre attive. La scorciatoia di ogni suono si cambia dalla sua finestra di modifica.",
                   "All pages are always active. Each sound's shortcut is changed from its edit window."],
   mode_unique: ["Una combinazione per suono", "One combination per sound"],
-  mode_unique_sub: ["Predefinite: Ctrl sx + tastierino (pagina 1), Ctrl dx + tastierino (pagina 2), Ctrl sx + Alt sx + tastierino (pagina 3).",
-                    "Defaults: Left Ctrl + numpad (page 1), Right Ctrl + numpad (page 2), Left Ctrl + Left Alt + numpad (page 3)."],
+  mode_unique_sub: ["Predefinite solo nella pagina 1: Ctrl sx + tastierino. Nelle altre pagine le assegni tu.",
+                    "Defaults on page 1 only: Left Ctrl + numpad. On other pages you assign them."],
   mode_page: ["Tasto di attivazione per pagina", "Activation key per page"],
   mode_page_sub: ["Ogni pagina ha il suo tasto: tienilo premuto + il tasto del suono (predefinito: tastierino).",
                   "Each page has its own key: hold it + the sound's key (default: numpad)."],
@@ -95,6 +118,7 @@ const STRINGS = { // chiave: [italiano, inglese]
   info: ["Informazioni", "About"],
   info_sub: ["Dove sono i tuoi file.", "Where your files are."],
   info1: ["I suoni sono salvati in: {p}", "Sounds are saved in: {p}"],
+  open_folder: ["Apri la cartella in Esplora file", "Open the folder in File Explorer"],
   info2: ["Formati accettati: MP3, WAV, OGG, FLAC, M4A/AAC, OPUS, oppure un link YouTube.",
           "Accepted formats: MP3, WAV, OGG, FLAC, M4A/AAC, OPUS, or a YouTube link."],
   info3: ["Ogni file viene convertito in WAV 48 kHz: parte all'istante e ha la stessa qualità di Discord.",
@@ -121,13 +145,31 @@ const STRINGS = { // chiave: [italiano, inglese]
             "Draft: the download is simulated and creates a sample sound. The real app will actually download the audio."],
   ed_new: ["Nuovo suono", "New sound"], ed_edit: ["Modifica suono", "Edit sound"],
   ed_start: ["Inizio", "Start"], ed_end: ["Fine", "End"], ed_len: ["Durata", "Length"], ed_orig: ["Originale", "Original"],
-  ed_play: ["Ascolta selezione", "Play selection"], ed_stop: ["Ferma", "Stop"],
+  ed_play: ["Ascolta", "Play"], ed_stop: ["Ferma", "Stop"],
+  ed_cursor: ["Testina", "Playhead"], ed_region: ["Selezione", "Selection"], ed_scroll: ["Scorri", "Scroll"],
+  ed_zoom_in: ["Ingrandisci (rotellina)", "Zoom in (mouse wheel)"], ed_zoom_out: ["Riduci", "Zoom out"], ed_zoom_fit: ["Adatta", "Fit"],
+  ed_cut: ["Taglia", "Cut"], ed_undo: ["Annulla", "Undo"],
+  ed_sel: ["Parte selezionata:", "Selection:"], ed_sel_none: ["trascina sulla forma d'onda per selezionare una parte", "drag on the waveform to select a part"],
+  ed_selvol: ["Volume", "Volume"], ed_apply: ["Applica", "Apply"],
+  ed_loop: ["Ripeti questa parte", "Loop this part"], ed_unloop: ["Togli ripetizione", "Remove loop"],
+  ed_loop_tip: ["Quando l'opzione «Ripeti» del suono è attiva: suona dall'inizio, poi ripete solo questa parte.",
+                "When the sound's «Loop» option is on: plays from the start, then repeats only this part."],
+  fxg_time: ["Tempo e tono", "Time and pitch"], fxg_color: ["Effetti", "Effects"], fxg_space: ["Eco e riverbero", "Echo and reverb"],
+  fx_pitch: ["Tono (semitoni)", "Pitch (semitones)"], fx_pad: ["Silenzio all'inizio", "Silence at start"],
+  fx_bass: ["Bassi", "Bass boost"], fx_drive: ["Distorsione", "Distortion"], fx_radio: ["Radio / telefono", "Radio / phone"],
+  fx_echoMix: ["Eco", "Echo"], fx_echoTime: ["Ritardo eco", "Echo delay"], fx_echoFb: ["Ripetizioni eco", "Echo repeats"],
+  fx_revMix: ["Riverbero", "Reverb"], fx_revTime: ["Durata riverbero", "Reverb length"],
+  fx_reverse: ["Al contrario", "Reverse"], fx_normalize: ["Normalizza volume", "Normalize volume"],
+  fx_normalize_tip: ["Porta il punto più forte al massimo senza distorcere: tutti i suoni normalizzati hanno un volume simile.",
+                     "Brings the loudest point to the maximum without clipping: normalized sounds have a similar volume."],
+  ed_restored: ["Sezione ripristinata", "Section restored"], ed_cut_all: ["Non puoi tagliare tutto il suono", "You can't cut the whole sound"],
+  fx_fadeIn: ["Dissolvenza in entrata", "Fade in"], fx_fadeOut: ["Dissolvenza in uscita", "Fade out"], fx_speed: ["Velocità (cambia anche il tono)", "Speed (also changes pitch)"],
   ed_reset: ["Ripristina", "Reset"], ed_silence: ["Taglia silenzi", "Trim silence"],
   ed_name: ["Nome", "Name"], ed_icon: ["Icona", "Icon"],
   ed_img: ["Carica immagine", "Upload image"], ed_noicon: ["Nessuna", "None"],
   ed_emoji_ph: ["oppure scrivi un'emoji", "or type an emoji"],
-  ed_hint: ["Trascina le maniglie rosa/azzurra per tagliare. Clic sulla forma d'onda per spostare la più vicina.",
-            "Drag the pink/cyan handles to trim. Click the waveform to move the nearest one."],
+  ed_hint: ["Maniglie rosa/azzurra: inizio e fine. Trascina sulla forma d'onda per selezionare una parte: puoi tagliarla (Canc), cambiarne il volume o farla ripetere; clic su una parte tagliata per rimetterla. Clic o righello: sposta la testina, anche mentre suona. Rotellina: zoom · Maiusc+rotellina: scorri · Spazio: ascolta · Ctrl+Z: annulla. L'ascolto va solo nelle tue cuffie.",
+            "Pink/cyan handles: start and end. Drag on the waveform to select a part: you can cut it (Delete), change its volume or loop it; click a cut part to bring it back. Click or ruler: move the playhead, even while playing. Wheel: zoom · Shift+wheel: scroll · Space: play · Ctrl+Z: undo. Preview plays only in your headphones."],
   hk: ["Scorciatoia", "Shortcut"],
   hk_key: ["Tasto del suono", "Sound key"],
   hk_record: ["Registra", "Record"],
@@ -189,7 +231,8 @@ const STRINGS = { // chiave: [italiano, inglese]
   sp_trim: ["Taglia audio", "Trim audio"],
   sp_pos: ["Pagina {p} · posizione {n}", "Page {p} · slot {n}"],
   sp_autosave: ["Le modifiche si salvano da sole.", "Changes are saved automatically."],
-  m_move: ["Sposta", "Move"],
+  m_move: ["Sposta", "Move"], m_dup: ["Duplica", "Duplicate"], t_dup: ["Suono duplicato", "Sound duplicated"], dup_suffix: ["copia", "copy"],
+  build: ["Versione {v} · build del {d}", "Version {v} · built {d}"],
   move_bar: ["Sposta «{n}»", "Move «{n}»"],
   move_hint: ["Clicca uno spazio tra due suoni (anche prima del primo). Puoi cambiare pagina con le frecce in basso.",
               "Click a gap between two sounds (even before the first). Use the arrows below to change page."],
@@ -237,6 +280,7 @@ const I = {
   m_stop: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 6.5v11a.8.8 0 0 0 1.2.7l8.5-5.5a.8.8 0 0 0 0-1.4L3.7 5.8a.8.8 0 0 0-1.2.7z"/><rect x="14" y="6.5" width="8" height="11" rx="2"/></svg>',
   m_overlap: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5v11a.8.8 0 0 0 1.2.7l8.5-5.5a.8.8 0 0 0 0-1.4L4.2 5.8A.8.8 0 0 0 3 6.5z" opacity=".55"/><path d="M10 6.5v11a.8.8 0 0 0 1.2.7l8.5-5.5a.8.8 0 0 0 0-1.4l-8.5-5.5a.8.8 0 0 0-1.2.7z"/></svg>',
   pause: '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>',
+  copy: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg>',
   move: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',
   x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   sliders: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
@@ -252,7 +296,7 @@ const I = {
 const LAYOUTS = ["3x3", "4x2", "4x3", "5x3"];
 const DEFAULTS = {
   theme: "dark", language: "it", layout: "3x3", input: "default",
-  noise: true, noiseLevel: 80, monitor: true, micVol: 100, sfxVol: 80,
+  noise: true, nrMode: "max", monitor: true, monOut: "auto", vmicDefault: false, micVol: 100, sfxVol: 80,
   autostart: true, minimized: true,
   hkMode: "page",     // "page" = tasto di attivazione per pagina (predefinita) · "unique" = una combinazione per suono
   activators: {},     // indice pagina -> codice tasto, oppure "none"
@@ -266,7 +310,14 @@ if (!["unique", "page"].includes(S.hkMode)) S.hkMode = "page";
 // identificativo anonimo richiesto da Klipy (nessun dato personale)
 if (!S.customerId) S.customerId = crypto.randomUUID();
 LANG = S.language;
-const save = () => localStorage.setItem("vibes.settings", JSON.stringify(S));
+// le impostazioni vanno sia in localStorage (lettura immediata all'avvio) sia in IndexedDB con
+// scrittura "strict": se l'app viene chiusa di colpo (aggiornamento, spegnimento) localStorage
+// può perdere le ultime modifiche, IndexedDB no.
+const save = () => {
+  S.savedAt = Date.now();
+  localStorage.setItem("vibes.settings", JSON.stringify(S));
+  queueMicrotask(() => db.setKv("settings", { ...S }).catch(e => NATIVE.log("impostazioni non salvate:", e)));
+};
 // vecchie voci delle impostazioni (chiavi API inserite a mano nelle prime bozze)
 if (["gifProvider", "klipyKey", "giphyKey"].some(k => k in S)) { for (const k of ["gifProvider", "klipyKey", "giphyKey"]) delete S[k]; save(); }
 
@@ -275,16 +326,20 @@ if (["gifProvider", "klipyKey", "giphyKey"].some(k => k in S)) { for (const k of
 const db = (() => {
   let p;
   const open = () => p ||= new Promise((res, rej) => {
-    const r = indexedDB.open("vibes-board", 1);
-    r.onupgradeneeded = () => r.result.createObjectStore("sounds", { keyPath: "id" });
+    const r = indexedDB.open("vibes-board", 2);
+    r.onupgradeneeded = () => {
+      if (!r.result.objectStoreNames.contains("sounds")) r.result.createObjectStore("sounds", { keyPath: "id" });
+      if (!r.result.objectStoreNames.contains("kv")) r.result.createObjectStore("kv");
+    };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
   });
-  const tx = async (mode, fn) => {
+  // "strict": la scrittura è su disco quando la transazione finisce (Chromium di base la rimanda)
+  const tx = async (mode, fn, store = "sounds") => {
     const d = await open();
     return new Promise((res, rej) => {
-      const t = d.transaction("sounds", mode);
-      const out = fn(t.objectStore("sounds"));
+      const t = d.transaction(store, mode, mode === "readwrite" ? { durability: "strict" } : undefined);
+      const out = fn(t.objectStore(store));
       t.oncomplete = () => res(out.result);
       t.onerror = () => rej(t.error);
     });
@@ -293,6 +348,8 @@ const db = (() => {
     all: () => tx("readonly", s => s.getAll()),
     put: rec => tx("readwrite", s => s.put(rec)),
     del: id => tx("readwrite", s => s.delete(id)),
+    getKv: k => tx("readonly", s => s.get(k), "kv"),
+    setKv: (k, v) => tx("readwrite", s => s.put(v, k), "kv"),
   };
 })();
 
@@ -320,7 +377,7 @@ const sortMods = list => [...list].sort((a, b) => MOD_ORDER.indexOf(a) - MOD_ORD
 // tasto predefinito della posizione nella pagina: 1…9, 0, poi / * - + . (bastano per il 5×3)
 const SLOT_KEYS = ["Numpad1", "Numpad2", "Numpad3", "Numpad4", "Numpad5", "Numpad6", "Numpad7", "Numpad8", "Numpad9",
   "Numpad0", "NumpadDivide", "NumpadMultiply", "NumpadSubtract", "NumpadAdd", "NumpadDecimal"];
-const PAGE_MODS = [["ControlLeft"], ["ControlRight"], ["ControlLeft", "AltLeft"]]; // modalità "unique"
+const PAGE_MODS = [["ControlLeft"]]; // modalità "unique": solo la pagina 1 ha combinazioni predefinite
 const PAGE_ACTS = ["ControlLeft"]; // modalità "page": solo la pagina 1 ha un tasto predefinito, le nuove vanno assegnate
 
 const defaultKey = i => SLOT_KEYS[i % perPage()] || null;
@@ -396,14 +453,21 @@ addEventListener("keyup", e => { if (!NATIVE.app) held.delete(e.code); }, true);
 addEventListener("blur", () => { if (!NATIVE.app) held.clear(); });
 // app: tasti globali, anche con VibeS Board in secondo piano o nell'area di notifica
 let keysSeen = false;
-NATIVE.onKey((code, down) => {
+const heldVk = new Map(); // tasto → codice virtuale, per confrontarlo con quelli davvero premuti
+NATIVE.onKey((code, down, ev) => {
   if (!keysSeen) { keysSeen = true; NATIVE.log("tasti globali attivi, primo tasto:", code); }
-  if (!down) { held.delete(code); return; }
+  if (!down) { held.delete(code); heldVk.delete(code); return; }
+  // un rilascio perso (es. tasto lasciato mentre era attiva una finestra da amministratore)
+  // lascerebbe il tasto "premuto" per sempre e nessuna combinazione funzionerebbe più
+  if (Array.isArray(ev?.held)) for (const [c, vk] of heldVk) if (c !== code && !ev.held.includes(vk)) { held.delete(c); heldVk.delete(c); }
   const repeat = held.has(code);
-  held.add(code);
+  held.add(code); heldVk.set(code, ev?.vk);
   if (repeat || recording || MODS.has(code)) return;
   if (document.hasFocus() && typingHere(code)) return;
   if (fireHotkey(code)) NATIVE.log("scorciatoia:", [...held].join("+"));
+  // tasto di un suono che non ha fatto partire nulla: si annota cosa era premuto, per capire perché
+  else if (sounds.some((s, i) => soundKeys(s, i)?.at(-1) === code))
+    NATIVE.log("scorciatoia non riconosciuta:", { premuti: [...held], servono: sounds.map((s, i) => soundKeys(s, i)).filter(k => k?.at(-1) === code).map(k => k.join("+")) });
 });
 
 // registra una scorciatoia: "combo" = modificatori + tasto · "key" = un tasto normale · "any" = qualsiasi tasto
@@ -443,14 +507,48 @@ const MODES = ["restart", "pause", "stop", "overlap"];
 //   suoni ────────────────────────────────┴─> uscita virtuale (es. "CABLE Input") ─> Discord/OBS
 //   suoni ─> cuffie (se "Ascolta i suoni in cuffia")
 // Senza cavo virtuale i suoni escono dall'uscita predefinita e il microfono non viene usato.
-let micGain, micSrc, micStream, monAc, monDest, sinkNow = "", micKey = "";
+let micAn = null; // analizzatore della voce in uscita
+let micGain, micSrc, micStream, monAc, monDest, monSink = null, sinkNow = "", micKey = "";
+// riduzione del rumore: GTCRN (rete neurale per la voce) + noise gate, in vendor/noise
+let micFilter = null, nrLoad = null;
+function loadNoise() {
+  nrLoad ??= (async () => {
+    const lib = await import("./vendor/noise/index.js");
+    const wasm = await lib.loadGtcrn({ url: "vendor/noise/gtcrn.wasm" });
+    await ac.audioWorklet.addModule("vendor/noise/gtcrn/workletProcessor.js");
+    await ac.audioWorklet.addModule("vendor/noise/noiseGate/workletProcessor.js");
+    return { lib, wasm };
+  })();
+  return nrLoad;
+}
+// microfono → [GTCRN → gate] → micGain; restituisce i nodi da scollegare
+async function buildFilter(src) {
+  const { lib, wasm } = await loadNoise();
+  const nodes = [new lib.GtcrnWorkletNode(ac, { wasmBinary: wasm, maxChannels: 1 })];
+  // il gate si apre sopra -45 dB e si chiude sotto -55 dB dopo 250 ms: le pause restano mute
+  if (S.nrMode === "max") nodes.push(new lib.NoiseGateWorkletNode(ac, { openThreshold: -45, closeThreshold: -55, holdMs: 250, maxChannels: 1 }));
+  let prev = src;
+  for (const n of nodes) { prev.connect(n); prev = n; }
+  prev.connect(micGain);
+  return nodes;
+}
 function audio() {
   if (!ac) {
     ac = new AudioContext({ sampleRate: 48000, latencyHint: "interactive" });
     sfxGain = ac.createGain();
     micGain = ac.createGain();
+    // limitatore finale: con il microfono oltre il 100% o voce + suoni insieme non si va oltre 0 dB
+    const limiter = ac.createDynamicsCompressor();
+    limiter.threshold.value = -2; limiter.knee.value = 0; limiter.ratio.value = 20;
+    limiter.attack.value = 0.003; limiter.release.value = 0.1;
+    // il limitatore è solo sulla voce: i suoni oltre il 100% possono distorcere apposta ("earrape")
     sfxGain.connect(ac.destination);
-    micGain.connect(ac.destination);
+    micGain.connect(limiter);
+    limiter.connect(ac.destination);
+    // livello della voce che esce (dopo filtro e volume): per l'indicatore
+    micAn = ac.createAnalyser(); micAn.fftSize = 1024;
+    micGain.connect(micAn);
+    meterLoop();
     applyRouting();
   }
   sfxGain.gain.value = S.sfxVol / 100;
@@ -464,35 +562,80 @@ async function applyRouting() {
   if (sink !== sinkNow && ac.setSinkId) {
     try { await ac.setSinkId(sink); sinkNow = sink; } catch (e) { console.warn("uscita audio", e); }
   }
+  if (ac.state === "suspended") ac.resume();
   const wantMon = !!v && S.monitor;
   if (wantMon && !monAc) {
     monAc = new AudioContext({ sampleRate: 48000, latencyHint: "interactive" });
     monDest = ac.createMediaStreamDestination();
     sfxGain.connect(monDest);
     monAc.createMediaStreamSource(monDest.stream).connect(monAc.destination);
+    monSink = null;
   } else if (!wantMon && monAc) {
     try { sfxGain.disconnect(monDest); } catch { /* già scollegato */ }
     monAc.close(); monAc = monDest = null;
   }
+  const mo = wantMon ? monitorOut() : null;
+  if (monAc && mo && mo.id !== monSink && monAc.setSinkId) {
+    try { await monAc.setSinkId(mo.id); monSink = mo.id; } catch (e) { NATIVE.log("uscita cuffie non impostata:", e); }
+  }
+  if (monAc?.state === "suspended") monAc.resume();
   await startMic(!!v);
-  NATIVE.log("audio:", { uscita: v ? v.label : "predefinita (nessun cavo)", cuffie: wantMon, mic: !!micStream, rumore: S.noise, stato: ac.state });
+  NATIVE.log("audio:", { uscita: v ? v.label : "predefinita (nessun cavo)", cuffie: wantMon ? mo.label : false,
+    predefinita_windows: winDefaultOut, mic: !!micStream, rumore: S.noise ? (micFilter ? S.nrMode : "base") : false, stato: ac.state });
   renderHeader();
 }
 async function startMic(on) {
-  const key = on ? `${S.input}|${S.noise}` : "";
+  const dev = micDeviceId();
+  const key = on ? `${dev}|${S.noise}|${S.nrMode}` : "";
   if (key === micKey) return applyGains();
   micKey = key;
-  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micSrc?.disconnect(); micStream = micSrc = null; }
+  if (micStream) {
+    micStream.getTracks().forEach(t => t.stop()); micSrc?.disconnect();
+    micFilter?.forEach(n => { n.disconnect(); n.destroy?.(); });
+    micStream = micSrc = micFilter = null;
+  }
   if (on) {
+    let advanced = S.noise;
+    if (advanced) try { await loadNoise(); } catch (e) { advanced = false; nrLoad = null; NATIVE.log("filtro GTCRN non caricato:", e); toast(T("t_nr_fallback")); }
     try {
       micStream = await navigator.mediaDevices.getUserMedia({ audio: {
-        deviceId: S.input !== "default" ? { exact: S.input } : undefined,
-        noiseSuppression: S.noise, echoCancellation: false, autoGainControl: false } });
+        deviceId: dev ? { exact: dev } : undefined, channelCount: 1,
+        // col filtro avanzato quello del browser si spegne (due filtri insieme rovinano la voce)
+        noiseSuppression: S.noise && !advanced, echoCancellation: false, autoGainControl: false } });
       micSrc = ac.createMediaStreamSource(micStream);
-      micSrc.connect(micGain);
+      if (advanced) micFilter = await buildFilter(micSrc);
+      else micSrc.connect(micGain);
     } catch (e) { micKey = ""; NATIVE.log("microfono non disponibile:", e); micErr(e); }
   }
   applyGains();
+}
+// indicatore del livello della voce: barra nelle impostazioni e luce sul pulsante del microfono
+const LVL_ON = -50, LVL_LOUD = -6; // dB: sopra -50 la voce passa, sopra -6 è troppo forte
+let meterBuf = null, meterPeak = -100, meterPeakT = 0;
+function voiceDb() {
+  if (!micAn || !micStream) return -100;
+  meterBuf ||= new Float32Array(micAn.fftSize);
+  micAn.getFloatTimeDomainData(meterBuf);
+  let sum = 0;
+  for (const x of meterBuf) sum += x * x;
+  return Math.max(-100, 10 * Math.log10(sum / meterBuf.length || 1e-10));
+}
+function meterLoop() {
+  const db = voiceDb(), now = performance.now();
+  if (db > meterPeak || now - meterPeakT > 1200) { meterPeak = db; meterPeakT = now; }
+  const pct = d => Math.min(100, Math.max(0, (d + 60) / 60 * 100));
+  const state = db > LVL_LOUD ? "loud" : db > LVL_ON ? "voice" : "silent";
+  const m = document.getElementById("micMeter");
+  if (m) {
+    m.style.setProperty("--lvl", pct(db) + "%");
+    m.style.setProperty("--peak", pct(meterPeak) + "%");
+    m.dataset.state = state;
+    const t = document.getElementById("micDb");
+    if (t) t.textContent = T("lvl_" + state);
+  }
+  const chip = document.getElementById("chipMic");
+  if (chip) { chip.classList.toggle("live", state !== "silent"); chip.style.setProperty("--lvl", pct(db) + "%"); }
+  requestAnimationFrame(meterLoop);
 }
 async function bufferFor(s) {
   if (!buffers.has(s.id)) buffers.set(s.id, await audio().decodeAudioData(await s.blob.arrayBuffer()));
@@ -526,6 +669,7 @@ async function startInstance(s, offset) {
   const src = ac.createBufferSource();
   src.buffer = buf;
   src.loop = !!s.opts?.loop;
+  if (src.loop && s.loopPts) { src.loopStart = s.loopPts[0]; src.loopEnd = s.loopPts[1]; }
   src.connect(p.gain);
   const inst = { src, t0: ac.currentTime - offset };
   src.onended = () => {
@@ -577,7 +721,9 @@ function tick() {
     const last = p.insts[p.insts.length - 1];
     if (!el || !last) continue;
     const t = ac.currentTime - last.t0;
-    el.style.width = Math.min(100, ((p.s.opts?.loop ? t % p.dur : t) / p.dur) * 100) + "%";
+    const lp = p.s.opts?.loop && p.s.loopPts;
+    const pos = !p.s.opts?.loop ? t : lp ? (t > lp[1] ? lp[0] + (t - lp[0]) % (lp[1] - lp[0]) : t) : t % p.dur;
+    el.style.width = Math.min(100, (pos / p.dur) * 100) + "%";
   }
   requestAnimationFrame(tick);
 }
@@ -596,6 +742,8 @@ async function listMics(askPermission = false) {
     const real = d => d.deviceId !== "default" && d.deviceId !== "communications";
     mics = devs.filter(d => d.kind === "audioinput" && real(d) && !VIRTUAL_IN_RE.test(d.label))
       .map((d, i) => ({ id: d.deviceId, label: d.label || `Microfono ${i + 1}` }));
+    winDefaultOut = devs.find(d => d.kind === "audiooutput" && d.deviceId === "default")?.label.replace(/^[^-]*-\s*/, "") || "";
+    winDefaultIn = devs.find(d => d.kind === "audioinput" && d.deviceId === "default")?.label.replace(/^[^-]*-\s*/, "") || "";
     outs = devs.filter(d => d.kind === "audiooutput" && real(d))
       .map((d, i) => ({ id: d.deviceId, label: d.label || `Uscita ${i + 1}` }));
     NATIVE.log("dispositivi:", { microfoni: mics.map(m => m.label), uscite: outs.map(o => o.label) });
@@ -612,7 +760,24 @@ function micErr(e) {
   toast(T(k));
 }
 // cavo virtuale: VB-CABLE ("CABLE Input") o Voicemeeter, scelto in automatico se non indicato
-const VIRTUAL_RE = /CABLE Input|Voicemeeter (Input|AUX Input|VAIO3 Input)|VB-Audio Virtual/i;
+const VIRTUAL_RE = /CABLE Input|CABLE In 16|Voicemeeter (Input|AUX Input|VAIO3 Input)|VB-Audio Virtual/i;
+let winDefaultOut = ""; // uscita predefinita di Windows (nome)
+let realMicName = "";   // microfono vero predefinito (dall'app), quando il predefinito di Windows è quello virtuale
+// microfono da ascoltare: mai quello virtuale, altrimenti VibeS Board ascolterebbe sé stessa
+function micDeviceId() {
+  if (S.input !== "default") return S.input;
+  if (realMicName) { const m = mics.find(m => m.label.startsWith(realMicName)); if (m) return m.id; }
+  return winDefaultIn && VIRTUAL_IN_RE.test(winDefaultIn) ? mics[0]?.id || "" : "";
+}
+let winDefaultIn = "";
+// microfono virtuale come predefinito di Windows finché l'app è aperta (alla chiusura ci pensa l'app)
+async function syncVmicDefault() {
+  if (!NATIVE.app || !cable?.installed) return;
+  try {
+    realMicName = await NATIVE.invoke("vmic_default", { on: !!S.vmicDefault });
+    NATIVE.log("microfono predefinito:", { virtuale: !!S.vmicDefault, vero: realMicName });
+  } catch (e) { NATIVE.log("microfono predefinito non cambiato:", String(e)); toast(T("t_vmic_def_fail", { e: String(e) })); }
+}
 // ingressi virtuali: non sono microfoni veri (sceglierli farebbe rientrare l'audio in sé stesso)
 const VIRTUAL_IN_RE = /VB-Audio Virtual|CABLE Output|VibeS Board Mic|Voicemeeter Out/i;
 // stato di VB-CABLE letto da Windows (solo nell'app): { installed, mic, out, renamed }
@@ -637,7 +802,15 @@ async function renameCable(restore) {
 function virtualOut() {
   if (S.output === "none") return null;
   if (S.output && S.output !== "auto") return outs.find(o => o.id === S.output) || null;
-  return outs.find(o => VIRTUAL_RE.test(o.label)) || null;
+  const v = outs.filter(o => VIRTUAL_RE.test(o.label) && !/16\s*ch/i.test(o.label));
+  return v.find(o => /^(CABLE Input|VibeS Board Interno)\b/i.test(o.label)) || v[0] || null;
+}
+// uscita per l'ascolto: quella scelta, altrimenti la predefinita di Windows se è vera, altrimenti la prima vera
+const isVirtualOut = l => VIRTUAL_RE.test(l) || /VibeS Board Interno/i.test(l);
+function monitorOut() {
+  if (S.monOut && S.monOut !== "auto") { const o = outs.find(o => o.id === S.monOut); if (o) return o; }
+  if (winDefaultOut && !isVirtualOut(winDefaultOut)) return { id: "", label: winDefaultOut };
+  return outs.find(o => !isVirtualOut(o.label)) || { id: "", label: winDefaultOut };
 }
 const shortDev = l => l.replace(/\s*\(.*\)\s*$/, "");
 function statusText() {
@@ -700,7 +873,7 @@ function renderHeader() {
   const vm = voiceMuted();
   chipMic.classList.toggle("muted", vm);
   chipMic.innerHTML = vm ? I.mic_off + `<span class="lbl">${T("voice_muted")}</span>`
-    : I.mic + `<span class="lbl">${esc(micLabel())}</span>`;
+    : I.mic + `<span class="lbl">${esc(micLabel())}</span><i class="chip-level"></i>`;
   chipMic.title = T("input_dev");
   const chipNoise = $("#chipNoise");
   chipNoise.classList.toggle("on", S.noise);
@@ -837,6 +1010,7 @@ function openCtx(s, x, y) {
     <button data-a="play">${I.play_s}${T("m_play")}</button>
     <button data-a="edit">${I.edit}${T("m_edit")}</button>
     <button data-a="move">${I.move}${T("m_move")}</button>
+    <button data-a="dup">${I.copy}${T("m_dup")}</button>
     <button data-a="remove" class="danger">${I.trash}${T("m_remove")}</button>`;
   m.hidden = false;
   const r = m.getBoundingClientRect();
@@ -848,11 +1022,30 @@ function openCtx(s, x, y) {
     if (a === "play") trigger(s);
     if (a === "edit") openEditor(s);
     if (a === "move") startMove(s.id);
+    if (a === "dup") duplicateSound(s);
     if (a === "remove") removeSound(s);
   };
 }
 document.addEventListener("pointerdown", e => { if (!e.target.closest("#ctxMenu")) $("#ctxMenu").hidden = true; });
 
+// copia subito dopo l'originale, con le scorciatoie predefinite (per non avere due suoni sullo stesso tasto)
+async function duplicateSound(s) {
+  const i = sounds.indexOf(s);
+  const rec = {
+    ...s, opts: { ...s.opts }, trim: s.trim && { ...s.trim }, edit: s.edit && structuredClone(s.edit),
+    id: crypto.randomUUID(), name: `${s.name} (${T("dup_suffix")})`.slice(0, 40),
+    hotkey: s.hotkey === "none" ? "none" : null, key: s.key === "none" ? "none" : null,
+    createdAt: new Date().toISOString(),
+  };
+  sounds.splice(i + 1, 0, rec);
+  await db.put(rec);
+  await persistOrder();
+  curPage = pageOf(i + 1);
+  afterChange();
+  flash(rec.id);
+  openPanel(rec.id);
+  toast(T("t_dup"));
+}
 async function removeSound(s) {
   if (!confirm(T("confirm_remove", { n: s.name }))) return;
   stopSound(s.id, true);
@@ -944,6 +1137,7 @@ function openPanel(id) {
     ${soundFormHTML(st)}
     <div class="sp-foot">
       <button class="btn secondary" data-sp="move">${I.move}${T("m_move")}</button>
+      <button class="btn secondary" data-sp="dup">${I.copy}${T("m_dup")}</button>
       <button class="btn danger" data-sp="remove">${I.trash}${T("m_remove")}</button>
     </div>
     <p class="note">${T("sp_autosave")}</p>`;
@@ -986,6 +1180,7 @@ $("#soundPanel").addEventListener("click", e => {
   if (a === "play") trigger(s);
   if (a === "trim") openEditor(s);
   if (a === "move") startMove(s.id);
+  if (a === "dup") duplicateSound(s);
   if (a === "remove") removeSound(s);
 });
 
@@ -1048,6 +1243,15 @@ function nearestGap(x, y) {
     const r = b.getBoundingClientRect();
     const d = Math.hypot(x - (r.left + r.width / 2), Math.max(0, Math.abs(y - (r.top + r.height / 2)) - r.height / 2));
     if (d < bd) { bd = d; best = +b.dataset.ins; }
+  }
+  // vicino alla casella da cui è partito (sopra o ai suoi bordi): resta dov'era
+  const own = dragSt && document.querySelector(`#board .tile[data-id="${dragSt.id}"]`);
+  if (own) {
+    const r = own.getBoundingClientRect();
+    const inside = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    const dy = Math.max(0, Math.abs(y - (r.top + r.height / 2)) - r.height * 0.4);
+    const d = Math.min(Math.hypot(x - r.left, dy), Math.hypot(x - r.right, dy));
+    if (inside || d < bd) return null;
   }
   return best;
 }
@@ -1389,7 +1593,7 @@ function soundFormHTML(st) {
       <p class="hk-warn"></p>
     </div>
     <div class="ss-sec"><label>${T("ed_volume")}</label>
-      <div class="vol-row">${I.volume}<input type="range" min="0" max="150" step="1" data-f="vol" value="${st.volume}"><span class="val" data-vol>${st.volume}%</span></div>
+      <div class="vol-row">${I.volume}<input type="range" min="0" max="200" step="1" data-f="vol" value="${st.volume}"><span class="val" data-vol>${st.volume}%</span></div>
     </div>
     <div class="ss-sec ss-wide">
       <label class="sec-title">${I.repeat}${T("ed_repro")}</label>
@@ -1505,22 +1709,44 @@ async function openEditor(existing, fresh) {
   } else ({ file, buf } = fresh);
 
   const st = formState(existing, (fresh?.name ?? file.name.replace(/\.[^.]+$/, "")).slice(0, 40));
-  Object.assign(st, {
+  const DUR = buf.duration;
+  // montaggio: selezione, tagli interni, dissolvenze, velocità (vedi editSegments/renderEdit)
+  const ed = {
     start: existing?.trim.start ?? 0,
-    end: existing?.trim.end ?? buf.duration,
-    previewSrc: null, previewT0: 0, previewFrom: 0,
-  });
+    end: existing?.trim.end ?? DUR,
+    ...structuredClone(EDIT_DEF), ...structuredClone(existing?.edit || {}),
+  };
+  let cursor = ed.start;       // testina, in secondi del file originale
+  let region = null;           // parte selezionata trascinando [a, b], da tagliare
+  let view = { a: 0, d: DUR }; // parte visibile (zoom)
 
-  const back = h(`<div class="modal-back"><div class="modal">
+  const back = h(`<div class="modal-back"><div class="modal editor">
     <h2>${T(existing ? "ed_edit" : "ed_new")}</h2>
-    <p class="file">${esc(file.name || "audio")} · ${T("ed_orig")} ${fmt(buf.duration)} · ${T("ed_hint")}</p>
+    <p class="file">${esc(file.name || "audio")} · ${T("ed_orig")} ${fmt(DUR)}</p>
+    <p class="ed-hint">${T("ed_hint")}</p>
     <div class="wave-wrap"><canvas></canvas><div class="handle start"></div><div class="handle end"></div></div>
+    <input type="range" class="ed-scroll" min="0" max="1000" value="0" aria-label="${T("ed_scroll")}">
     <div class="times"></div>
     <div class="ed-tools">
       <button class="btn primary" data-a="preview"></button>
+      <div class="ed-group">
+        <button class="btn secondary" data-a="zoom-out" title="${T("ed_zoom_out")}">−</button>
+        <button class="btn secondary" data-a="zoom-in" title="${T("ed_zoom_in")}">+</button>
+        <button class="btn secondary" data-a="zoom-fit">${T("ed_zoom_fit")}</button>
+      </div>
+      <button class="btn secondary" data-a="undo" disabled title="Ctrl+Z">↶ ${T("ed_undo")}</button>
       <button class="btn secondary" data-a="silence">${I.scissors}${T("ed_silence")}</button>
       <button class="btn secondary" data-a="reset">${I.refresh}${T("ed_reset")}</button>
     </div>
+    <div class="ed-sel">
+      <span class="ed-sel-lbl">${T("ed_sel")}</span><span class="ed-sel-none">${T("ed_sel_none")}</span>
+      <button class="btn secondary" data-a="cut" disabled>${I.scissors}${T("ed_cut")}</button>
+      <span class="selvol">${T("ed_selvol")} <input type="number" min="0" max="400" step="5" value="150" data-selvol>%
+        <button class="btn secondary" data-a="selvol" disabled>${T("ed_apply")}</button></span>
+      <button class="btn secondary" data-a="loop" disabled title="${esc(T("ed_loop_tip"))}">${I.repeat}${T("ed_loop")}</button>
+      <button class="btn secondary" data-a="unloop" hidden>${T("ed_unloop")}</button>
+    </div>
+    <div class="ed-fx">${fxHTML()}</div>
     ${soundFormHTML(st)}
     <div class="modal-foot">
       <button class="btn secondary" data-a="cancel">${T("cancel")}</button>
@@ -1532,148 +1758,428 @@ async function openEditor(existing, fresh) {
   const canvas = back.querySelector("canvas");
   const hs = back.querySelector(".handle.start"), he = back.querySelector(".handle.end");
   const timesEl = back.querySelector(".times");
+  const scroll = back.querySelector(".ed-scroll");
   const previewBtn = back.querySelector('[data-a="preview"]');
-  let previewGain = null;
+  const undoBtn = back.querySelector('[data-a="undo"]');
+  // anteprima: contesto audio a parte, solo in cuffia (mai nel microfono virtuale)
+  const pv = { ctx: null, src: null, gain: null, t0: 0, buf: null, key: "", rendering: null };
   bindSoundForm(back.querySelector(".ss"), st, {
     getIndex: () => existing ? sounds.findIndex(x => x.id === existing.id) : sounds.length,
     selfId: existing?.id,
-    onChange: k => { if (k === "volume" && previewGain) previewGain.gain.value = st.volume / 100; },
+    onChange: k => { if (k === "volume" && pv.gain) pv.gain.gain.value = st.volume / 100; },
   });
 
-  // --- picchi: per ogni barra il valore massimo assoluto su tutti i canali
-  const BAR = 3; // px per barra (2 piena + 1 vuoto)
-  let peaks = [];
+  // ---------------------------------------------------------- annulla ---
+  const undo = [];
+  let editing = false;
+  const snap = () => JSON.stringify(ed);
+  function beginEdit() { if (!editing) { undo.push(snap()); if (undo.length > 100) undo.shift(); editing = true; undoBtn.disabled = false; } }
+  function endEdit() { editing = false; }
+  function doUndo() {
+    const s = undo.pop();
+    if (!s) return;
+    Object.assign(ed, JSON.parse(s));
+    undoBtn.disabled = !undo.length;
+    region = null; syncFx(); changed();
+  }
+
+  // ------------------------------------------------- forma d'onda ---
+  const BAR = 3; // px per barra (2 piena + 1 vuota)
+  let globalMax = 0;
+  {
+    const step = Math.max(1, Math.floor(buf.length / 400000));
+    for (let c = 0; c < buf.numberOfChannels; c++) {
+      const d = buf.getChannelData(c);
+      for (let i = 0; i < d.length; i += step) { const v = Math.abs(d[i]); if (v > globalMax) globalMax = v; }
+    }
+    globalMax ||= 1;
+  }
+  let peaks = new Float32Array(0), peaksKey = "";
   function computePeaks(nBars) {
+    const key = `${nBars}|${view.a}|${view.d}`;
+    if (key === peaksKey) return;
+    peaksKey = key;
     const chans = [...Array(buf.numberOfChannels)].map((_, c) => buf.getChannelData(c));
-    const per = buf.length / nBars;
+    const sr = buf.sampleRate, per = view.d * sr / nBars, from0 = view.a * sr;
     peaks = new Float32Array(nBars);
-    let max = 0;
     for (let b = 0; b < nBars; b++) {
-      const from = Math.floor(b * per), to = Math.min(buf.length, Math.floor((b + 1) * per));
+      const from = Math.max(0, Math.floor(from0 + b * per)), to = Math.min(buf.length, Math.floor(from0 + (b + 1) * per) + 1);
       const step = Math.max(1, Math.floor((to - from) / 200)); // campionamento veloce
       let m = 0;
       for (const d of chans) for (let i = from; i < to; i += step) { const v = Math.abs(d[i]); if (v > m) m = v; }
-      peaks[b] = m; if (m > max) max = m;
+      peaks[b] = m / globalMax; // stessa scala a ogni zoom
     }
-    if (max > 0) for (let b = 0; b < nBars; b++) peaks[b] /= max; // normalizza per vedere bene anche file bassi
   }
+  const W = () => wrap.clientWidth;
+  const xOf = t => (t - view.a) / view.d * W();
+  const tOfX = x => Math.max(0, Math.min(DUR, view.a + x / W() * view.d));
 
   function draw() {
     const dpr = devicePixelRatio || 1;
-    const W = wrap.clientWidth, H = wrap.clientHeight;
-    if (canvas.width !== W * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; computePeaks(Math.floor(W / BAR)); }
+    const w = W(), H = wrap.clientHeight;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(H * dpr)) {
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(H * dpr); peaksKey = "";
+    }
+    computePeaks(Math.floor(w / BAR));
     const g = canvas.getContext("2d");
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, W, H);
+    g.clearRect(0, 0, w, H);
     const css = getComputedStyle(document.documentElement);
     const pink = css.getPropertyValue("--pink").trim(), cyan = css.getPropertyValue("--cyan").trim();
     const muted = css.getPropertyValue("--muted").trim(), border = css.getPropertyValue("--border").trim();
-    const RULER = 18, mid = (H - RULER) / 2, amp = mid - 10;
-    const x0 = st.start / buf.duration * W, x1 = st.end / buf.duration * W;
+    const RULER = 18, top = 8, WH = H - RULER, mid = WH / 2, amp = mid - top;
+    const x0 = xOf(ed.start), x1 = xOf(ed.end);
 
     // righello del tempo
     g.font = "11px Segoe UI"; g.textBaseline = "middle";
-    const stepT = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60].find(s => W / (buf.duration / s) > 70) || 60;
-    for (let t = 0; t <= buf.duration + 1e-6; t += stepT) {
-      const x = t / buf.duration * W;
-      g.fillStyle = border; g.fillRect(x, H - RULER, 1, 5);
-      g.fillStyle = muted; if (x < W - 30) g.fillText(t < 60 ? `${+t.toFixed(2)}s` : fmt(t), x + 3, H - RULER / 2 + 2);
+    const stepT = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300]
+      .find(s => w / (view.d / s) > 70) || 300;
+    for (let k = Math.ceil(view.a / stepT); k * stepT <= view.a + view.d + 1e-9; k++) {
+      const t = k * stepT, x = xOf(t);
+      g.fillStyle = border; g.fillRect(x, WH, 1, 5);
+      g.fillStyle = muted;
+      if (x < w - 34) g.fillText(t < 60 ? `${+t.toFixed(3)}s` : fmt(t), x + 3, WH + RULER / 2 + 2);
     }
-    // linea centrale
-    g.fillStyle = border; g.fillRect(0, mid, W, 1);
+    g.fillStyle = border; g.fillRect(0, mid, w, 1);
 
-    // barre: dentro la selezione gradiente rosa→azzurro, fuori spente
-    const grad = g.createLinearGradient(x0, 0, Math.max(x0 + 1, x1), 0);
+    // barre: dentro la parte che resta gradiente rosa→azzurro, fuori spente
+    const grad = g.createLinearGradient(Math.max(0, x0), 0, Math.min(w, Math.max(x0 + 1, x1)), 0);
     grad.addColorStop(0, pink); grad.addColorStop(1, cyan);
     for (let b = 0; b < peaks.length; b++) {
       const x = b * BAR, hBar = Math.max(1.5, peaks[b] * amp);
-      const inside = x + 2 >= x0 && x <= x1;
+      const t = tOfX(x + 1);
+      const inside = t >= ed.start && t <= ed.end && !ed.cuts.some(([a, c]) => t >= a && t <= c);
       g.fillStyle = inside ? grad : muted;
-      g.globalAlpha = inside ? 1 : 0.35;
+      g.globalAlpha = inside ? 1 : 0.3;
       g.fillRect(x, mid - hBar, 2, hBar * 2);
     }
     g.globalAlpha = 1;
     // ombra fuori selezione
-    g.fillStyle = "rgba(10, 3, 22, .35)";
-    g.fillRect(0, 0, x0, H - RULER); g.fillRect(x1, 0, W - x1, H - RULER);
-
-    // testina durante l'ascolto
-    if (st.previewSrc) {
-      const t = st.previewFrom + (ac.currentTime - st.previewT0);
-      const x = t / buf.duration * W;
-      g.fillStyle = "#fff"; g.fillRect(x, 0, 2, H - RULER);
+    g.fillStyle = "rgba(10, 3, 22, .4)";
+    if (x0 > 0) g.fillRect(0, 0, x0, WH);
+    if (x1 < w) g.fillRect(x1, 0, w - x1, WH);
+    // sezioni tagliate: righe oblique e ✕
+    for (const [a, c] of ed.cuts) {
+      const xa = xOf(a), xc = xOf(c);
+      if (xc < 0 || xa > w) continue;
+      g.save();
+      g.beginPath(); g.rect(xa, 0, xc - xa, WH); g.clip();
+      g.fillStyle = "rgba(10, 3, 22, .55)"; g.fillRect(xa, 0, xc - xa, WH);
+      g.strokeStyle = "rgba(255, 63, 164, .45)"; g.lineWidth = 1;
+      for (let x = xa - WH; x < xc; x += 8) { g.beginPath(); g.moveTo(x, WH); g.lineTo(x + WH, 0); g.stroke(); }
+      g.restore();
+      g.fillStyle = pink; g.fillRect(xa, 0, 1, WH); g.fillRect(xc - 1, 0, 1, WH);
+      if (xc - xa > 26) {
+        g.fillStyle = "#fff"; g.font = "bold 13px Segoe UI"; g.textAlign = "center";
+        g.fillText("✕", (xa + xc) / 2, 12);
+        g.textAlign = "start"; g.font = "11px Segoe UI";
+      }
     }
-    hs.style.left = x0 + "px"; he.style.left = x1 + "px";
-    hs.style.height = he.style.height = (H - RULER) + "px";
-    timesEl.innerHTML = `${T("ed_start")} <b>${fmt(st.start)}</b> · ${T("ed_end")} <b>${fmt(st.end)}</b> · ${T("ed_len")} <b>${fmt(st.end - st.start)}</b>`;
+    // parte selezionata da tagliare
+    if (region) {
+      const xa = xOf(region[0]), xb = xOf(region[1]);
+      g.fillStyle = "rgba(34, 228, 255, .18)"; g.fillRect(xa, 0, xb - xa, WH);
+      g.fillStyle = cyan; g.fillRect(xa, 0, 1, WH); g.fillRect(xb - 1, 0, 1, WH);
+    }
+    // volume per tratti: fascia colorata con la percentuale
+    g.font = "bold 11px Segoe UI";
+    for (const [a, c, v] of ed.gains) {
+      const xa = xOf(a), xb = xOf(c);
+      if (xb < 0 || xa > w) continue;
+      g.fillStyle = v > 100 ? "rgba(255, 196, 60, .22)" : "rgba(160, 180, 255, .18)";
+      g.fillRect(xa, 0, xb - xa, WH);
+      g.fillStyle = v > 100 ? "#ffc43c" : "#a0b4ff";
+      g.fillRect(xa, WH - 3, xb - xa, 3);
+      if (xb - xa > 34) g.fillText(v + "%", Math.max(xa, 0) + 4, WH - 10);
+    }
+    g.font = "11px Segoe UI";
+    // parte da ripetere: barra verde in alto
+    if (ed.loop) {
+      const xa = xOf(ed.loop[0]), xb = xOf(ed.loop[1]);
+      g.fillStyle = "#4ef0a0"; g.fillRect(xa, 0, xb - xa, 4);
+      g.fillRect(xa, 0, 2, 14); g.fillRect(xb - 2, 0, 2, 14);
+      if (xb - xa > 20) { g.font = "bold 12px Segoe UI"; g.fillText("⟲", xa + 5, 15); g.font = "11px Segoe UI"; }
+    }
+    // inviluppo del volume (dissolvenze), tratteggiato
+    const total = editLength(ed);
+    if ((ed.fadeIn > 0 || ed.fadeOut > 0) && total > 0) {
+      const fi = Math.min(ed.fadeIn, total / 2), fo = Math.min(ed.fadeOut, total / 2);
+      const pts = [[0, fi > 0 ? 0 : 1], [fi, 1], [total - fo, 1], [total, fo > 0 ? 0 : 1]];
+      g.strokeStyle = "rgba(255, 255, 255, .85)"; g.lineWidth = 1.5; g.setLineDash([5, 4]);
+      g.beginPath();
+      pts.forEach(([o, v], i) => {
+        const x = xOf(fullOutToSrc(ed, (ed.pad || 0) + o)), y = top + (1 - v) * (WH - 2 * top);
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      });
+      g.stroke(); g.setLineDash([]);
+    }
+    // testina (si trascina, anche mentre suona)
+    const xc = xOf(cursor);
+    if (xc >= -6 && xc <= w + 6) {
+      g.fillStyle = "#fff"; g.fillRect(xc - 1, 0, 2, WH);
+      g.beginPath(); g.moveTo(xc - 6, WH + 9); g.lineTo(xc + 6, WH + 9); g.lineTo(xc, WH); g.fill();
+    }
+    for (const [el, x] of [[hs, x0], [he, x1]]) {
+      el.style.display = x < -8 || x > w + 8 ? "none" : "";
+      el.style.left = x + "px"; el.style.height = WH + "px";
+    }
+    timesEl.innerHTML = `${T("ed_start")} <b>${fmt(ed.start)}</b> · ${T("ed_end")} <b>${fmt(ed.end)}</b> · ` +
+      `${T("ed_len")} <b>${fmt(total + (ed.pad || 0))}</b> · ${T("ed_cursor")} <b>${fmtMs(cursor)}</b>` +
+      (region ? ` · ${T("ed_region")} <b>${fmtMs(region[1] - region[0])}</b>` : "") +
+      (view.d < DUR - 1e-9 ? ` · zoom <b>${Math.round(DUR / view.d * 10) / 10}×</b>` : "");
+    for (const b of back.querySelectorAll('[data-a="cut"], [data-a="selvol"], [data-a="loop"]')) b.disabled = !region;
+    back.querySelector(".ed-sel").classList.toggle("on", !!region);
+    back.querySelector('[data-a="unloop"]').hidden = !ed.loop;
+    // barra di scorrimento solo con lo zoom
+    scroll.hidden = view.d >= DUR - 1e-9;
+    if (!scroll.hidden) scroll.value = Math.round(view.a / (DUR - view.d) * 1000);
   }
+  const fmtMs = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, "0")}`;
 
-  // --- trascinamento maniglie
+  // ------------------------------------------------------- zoom ---
+  const MIN_VIEW = Math.min(DUR, 0.02);
+  function setView(a, d) {
+    d = Math.max(MIN_VIEW, Math.min(DUR, d));
+    a = Math.max(0, Math.min(DUR - d, a));
+    view = { a, d }; draw();
+  }
+  function zoomAt(t, factor) { const d = Math.max(MIN_VIEW, Math.min(DUR, view.d * factor)); setView(t - (t - view.a) / view.d * d, d); }
+  wrap.addEventListener("wheel", e => {
+    e.preventDefault();
+    const t = tOfX(e.clientX - wrap.getBoundingClientRect().left);
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) setView(view.a + Math.sign(e.deltaX || e.deltaY) * view.d * 0.15, view.d);
+    else zoomAt(t, e.deltaY > 0 ? 1.25 : 0.8);
+  }, { passive: false });
+  scroll.addEventListener("input", () => setView(scroll.value / 1000 * (DUR - view.d), view.d));
+  // durante l'ascolto la vista segue la testina
+  function follow() { if (cursor < view.a || cursor > view.a + view.d) setView(cursor - view.d * 0.1, view.d); }
+
+  // --------------------------------------------------- trascinamenti ---
+  // maniglie = inizio/fine · righello o vicino alla testina = sposta la testina
+  // trascinare sulla forma d'onda = seleziona una parte da tagliare · clic = testina lì
   let drag = null;
-  const tAt = e => Math.max(0, Math.min(buf.duration, (e.clientX - wrap.getBoundingClientRect().left) / wrap.clientWidth * buf.duration));
-  const MIN = 0.05;
+  const MIN = 0.02;
+  let lastSeek = 0;
   wrap.addEventListener("pointerdown", e => {
-    const t = tAt(e);
-    const px = Math.abs((t - st.start) / buf.duration * wrap.clientWidth);
-    const pe = Math.abs((t - st.end) / buf.duration * wrap.clientWidth);
-    drag = e.target === hs ? "start" : e.target === he ? "end" : (px <= pe ? "start" : "end");
+    if (e.button !== 0) return;
+    const r = wrap.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const t = tOfX(x);
+    if (e.target === hs) drag = { kind: "start" };
+    else if (e.target === he) drag = { kind: "end" };
+    else if (y > wrap.clientHeight - 18 || Math.abs(x - xOf(cursor)) <= 6) drag = { kind: "cursor" };
+    else drag = { kind: "press", x0: x, t0: t };
+    if (drag.kind === "start" || drag.kind === "end") beginEdit();
     wrap.setPointerCapture(e.pointerId);
     move(e);
   });
-  const move = e => {
+  function move(e) {
     if (!drag) return;
-    const t = tAt(e);
-    if (drag === "start") st.start = Math.min(t, st.end - MIN);
-    else st.end = Math.max(t, st.start + MIN);
-    draw();
-  };
+    const x = e.clientX - wrap.getBoundingClientRect().left, t = tOfX(x);
+    if (drag.kind === "start") { ed.start = Math.min(t, ed.end - MIN); changed(); }
+    else if (drag.kind === "end") { ed.end = Math.max(t, ed.start + MIN); changed(); }
+    else if (drag.kind === "cursor") {
+      cursor = t; draw();
+      // testina spostata mentre suona: riparte da lì
+      if (pv.src && performance.now() - lastSeek > 60) { lastSeek = performance.now(); play(cursor); }
+    } else {
+      if (drag.kind === "press" && Math.abs(x - drag.x0) < 4) return;
+      drag.kind = "region";
+      region = [Math.min(drag.t0, t), Math.max(drag.t0, t)];
+      draw();
+    }
+  }
   wrap.addEventListener("pointermove", move);
-  wrap.addEventListener("pointerup", () => (drag = null));
+  const up = () => {
+    if (!drag) return;
+    if (drag.kind === "press") {
+      // clic su una sezione tagliata la ripristina, altrimenti sposta la testina
+      const cut = ed.cuts.findIndex(([a, c]) => drag.t0 >= a && drag.t0 <= c);
+      if (cut >= 0) { beginEdit(); ed.cuts.splice(cut, 1); endEdit(); toast(T("ed_restored")); changed(); }
+      else { region = null; cursor = drag.t0; if (pv.src) play(cursor); }
+    }
+    if (drag.kind === "cursor" && pv.src) play(cursor);
+    if (drag.kind === "region" && region[1] - region[0] < MIN) region = null;
+    endEdit(); drag = null; draw();
+  };
+  wrap.addEventListener("pointerup", up);
+  wrap.addEventListener("pointercancel", up);
 
-  // --- ascolto della selezione
+  function cutRegion() {
+    if (!region) return;
+    const before = snap();
+    const [a, b] = region;
+    // unito ai tagli che si sovrappongono
+    const all = [...ed.cuts, [a, b]].sort((p, q) => p[0] - q[0]);
+    const merged = [];
+    for (const c of all) { const l = merged.at(-1); if (l && c[0] <= l[1]) l[1] = Math.max(l[1], c[1]); else merged.push([...c]); }
+    const old = ed.cuts;
+    ed.cuts = merged;
+    if (!editSegments(ed).length) { ed.cuts = old; return toast(T("ed_cut_all")); }
+    undo.push(before); undoBtn.disabled = false;
+    region = null; cursor = Math.min(b, ed.end); changed();
+  }
+
+  // ------------------------------------------------------- effetti ---
+  const fxDef = k => FX.find(f => f.k === k);
+  const clampFx = (k, v) => { const f = fxDef(k); return Math.max(f.min, Math.min(f.max, Number.isFinite(v) ? v : f.def)); };
+  function syncFx() {
+    for (const f of FX) {
+      back.querySelector(`[data-fx="${f.k}"]`).value = f.log ? Math.log2(ed[f.k]) : ed[f.k];
+      const n = back.querySelector(`[data-fxn="${f.k}"]`);
+      if (document.activeElement !== n) n.value = +(+ed[f.k]).toFixed(2);
+      n.closest(".fx").classList.toggle("off", ed[f.k] === f.def && !f.always);
+    }
+    for (const k of FX_CHECKS) back.querySelector(`[data-fxc="${k}"]`).checked = !!ed[k];
+  }
+  back.querySelectorAll("[data-fx]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      beginEdit();
+      const k = inp.dataset.fx, f = fxDef(k);
+      let v = clampFx(k, f.log ? 2 ** +inp.value : +inp.value);
+      if (f.log) { v = Math.round(v * 100) / 100; if (Math.abs(v - 1) < 0.03) v = 1; } // aggancio a 1×
+      ed[k] = v;
+      syncFx(); changed();
+    });
+    inp.addEventListener("change", endEdit);
+  });
+  back.querySelectorAll("[data-fxn]").forEach(inp => {
+    // valore esatto scritto a mano: si applica con Invio o uscendo dal campo
+    const apply = () => {
+      const k = inp.dataset.fxn, v = clampFx(k, parseFloat(String(inp.value).replace(",", ".")));
+      if (v !== ed[k]) { beginEdit(); ed[k] = v; endEdit(); changed(); }
+      inp.value = +v.toFixed(2); syncFx();
+    };
+    inp.addEventListener("change", apply);
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); apply(); inp.blur(); } });
+  });
+  back.querySelectorAll("[data-fxc]").forEach(inp => inp.addEventListener("change", () => {
+    beginEdit(); ed[inp.dataset.fxc] = inp.checked; endEdit(); syncFx(); changed();
+  }));
+  back.querySelector(".ed-fx").addEventListener("click", e => {
+    const k = e.target.closest("[data-fxreset]")?.dataset.fxreset;
+    if (!k) return;
+    e.preventDefault();
+    beginEdit(); ed[k] = fxDef(k).def; endEdit(); syncFx(); changed();
+  });
+
+  // volume della parte selezionata (100% = torna normale)
+  function applySelVol() {
+    if (!region) return;
+    const v = Math.max(0, Math.min(400, Math.round(+back.querySelector("[data-selvol]").value || 100)));
+    const [a, b] = region;
+    beginEdit();
+    const out = [];
+    for (const [x, y, w] of ed.gains) {
+      if (y <= a || x >= b) { out.push([x, y, w]); continue; }
+      if (x < a) out.push([x, a, w]);
+      if (y > b) out.push([b, y, w]);
+    }
+    if (v !== 100) out.push([a, b, v]);
+    ed.gains = out.sort((p, q) => p[0] - q[0]);
+    endEdit(); changed();
+  }
+
+  // ----------------------------------------------------- ascolto ---
+  // Si sente il suono già montato (tagli, dissolvenze, velocità), solo in cuffia:
+  // con il cavo virtuale installato va sull'uscita delle cuffie, non nel microfono per Discord.
+  async function previewCtx() {
+    if (!pv.ctx) {
+      pv.ctx = new AudioContext({ latencyHint: "interactive" });
+      const mo = virtualOut() ? monitorOut() : null; // senza cavo l'uscita predefinita è già quella giusta
+      if (mo?.id && mo.id !== "default" && pv.ctx.setSinkId) {
+        try { await pv.ctx.setSinkId(mo.id); } catch (e) { NATIVE.log("uscita dell'anteprima:", e?.message || e); }
+      }
+    }
+    if (pv.ctx.state === "suspended") await pv.ctx.resume();
+    return pv.ctx;
+  }
+  function rendered() {
+    const key = snap();
+    if (pv.key === key && pv.buf) return Promise.resolve(pv.buf);
+    if (pv.rendering?.key === key) return pv.rendering.p;
+    const p = renderEdit(buf, ed).then(b => { pv.buf = b; pv.key = key; return b; });
+    pv.rendering = { key, p };
+    return p;
+  }
+  function stopSrc() {
+    if (pv.src) { pv.src.onended = null; try { pv.src.stop(); } catch { /* già fermo */ } }
+    pv.src = null;
+  }
   function stopPreview() {
-    if (st.previewSrc) { st.previewSrc.onended = null; try { st.previewSrc.stop(); } catch { /* fermo */ } }
-    st.previewSrc = null;
+    playToken++;
+    stopSrc();
     previewBtn.innerHTML = I.play_s + T("ed_play");
     draw();
   }
-  function startPreview() {
-    stopPreview();
-    const src = audio().createBufferSource();
-    previewGain = ac.createGain();
-    previewGain.gain.value = st.volume / 100;
-    previewGain.connect(sfxGain);
-    src.buffer = buf; src.connect(previewGain);
-    src.start(0, st.start, st.end - st.start);
-    st.previewSrc = src; st.previewT0 = ac.currentTime; st.previewFrom = st.start;
-    src.onended = stopPreview;
+  let playToken = 0;
+  async function play(fromSrc) {
+    const token = ++playToken;
+    const [ctx, r] = await Promise.all([previewCtx(), rendered()]);
+    if (token !== playToken) return; // nel frattempo è arrivata un'altra richiesta
+    stopSrc();
+    let pos = srcToFullOut(ed, fromSrc);
+    if (pos >= r.duration - 0.01) pos = 0;
+    const src = ctx.createBufferSource();
+    pv.gain = ctx.createGain(); pv.gain.gain.value = st.volume / 100;
+    src.buffer = r; src.connect(pv.gain); pv.gain.connect(ctx.destination);
+    // con una parte da ripetere l'anteprima la ripete, per sentire bene il punto di ripresa
+    const lp = loopPoints(ed);
+    if (lp) { src.loop = true; src.loopStart = lp[0]; src.loopEnd = lp[1]; if (pos > lp[1]) pos = lp[0]; }
+    src.start(0, pos);
+    pv.src = src; pv.t0 = ctx.currentTime - pos;
+    src.onended = () => { if (pv.src === src) { pv.src = null; cursor = ed.start; stopPreview(); } };
     previewBtn.innerHTML = I.stop + T("ed_stop");
-    (function anim() { if (st.previewSrc === src) { draw(); requestAnimationFrame(anim); } })();
+    (function anim() {
+      if (pv.src !== src) return;
+      if (drag?.kind !== "cursor") {
+        let el = ctx.currentTime - pv.t0;
+        if (lp && el > lp[1]) el = lp[0] + (el - lp[0]) % (lp[1] - lp[0]);
+        cursor = fullOutToSrc(ed, el); follow();
+      }
+      draw(); requestAnimationFrame(anim);
+    })();
+  }
+  const togglePlay = () => pv.src ? stopPreview() : play(cursor < ed.start || cursor >= ed.end - 0.01 ? ed.start : cursor);
+
+  // ogni modifica: ridisegna e, se sta suonando, riparte dal punto in cui era
+  let reTimer = 0;
+  function changed() {
+    cursor = Math.max(ed.start, Math.min(ed.end, cursor));
+    draw();
+    if (pv.src) { clearTimeout(reTimer); reTimer = setTimeout(() => pv.src && play(cursor), 150); }
   }
 
   // --- taglio automatico dei silenzi all'inizio e alla fine
   function trimSilence() {
-    const d = buf.getChannelData(0), thr = 0.02;
+    const d = buf.getChannelData(0), thr = 0.02 * globalMax;
     let a = 0, b = d.length - 1;
     while (a < b && Math.abs(d[a]) < thr) a++;
     while (b > a && Math.abs(d[b]) < thr) b--;
     const pad = 0.02 * buf.sampleRate;
-    st.start = Math.max(0, (a - pad) / buf.sampleRate);
-    st.end = Math.min(buf.duration, (b + pad) / buf.sampleRate);
-    draw();
+    beginEdit();
+    ed.start = Math.max(0, (a - pad) / buf.sampleRate);
+    ed.end = Math.min(DUR, (b + pad) / buf.sampleRate);
+    endEdit(); changed();
   }
 
   function close() {
     stopPreview();
+    clearTimeout(reTimer);
+    pv.ctx?.close().catch(() => {});
     removeEventListener("resize", onResize);
     removeEventListener("keydown", onKey);
     back.remove();
   }
-  const onResize = () => { canvas.width = 0; draw(); };
+  const onResize = () => draw();
   const onKey = e => {
     if (recording || searchOpen) return;
-    if (e.key === "Escape") close();
-    if (e.key === " " && document.activeElement.tagName !== "INPUT") { e.preventDefault(); st.previewSrc ? stopPreview() : startPreview(); }
+    if (e.key === "Escape") return close();
+    const el = document.activeElement;
+    const typing = (el.tagName === "INPUT" && !["range", "checkbox"].includes(el.type)) || el.tagName === "TEXTAREA";
+    if (typing) return;
+    if (e.key === " ") { e.preventDefault(); togglePlay(); }
+    else if ((e.key === "Delete" || e.key === "Backspace") && region) { e.preventDefault(); cutRegion(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); doUndo(); }
   };
   addEventListener("resize", onResize);
   addEventListener("keydown", onKey);
@@ -1681,23 +2187,38 @@ async function openEditor(existing, fresh) {
   back.addEventListener("click", async e => {
     if (e.target === back) return close();
     const a = e.target.closest("[data-a]")?.dataset.a;
-    if (a === "preview") st.previewSrc ? stopPreview() : startPreview();
-    if (a === "reset") { st.start = 0; st.end = buf.duration; draw(); }
+    if (a === "preview") togglePlay();
+    if (a === "zoom-in") zoomAt(cursor >= view.a && cursor <= view.a + view.d ? cursor : view.a + view.d / 2, 0.5);
+    if (a === "zoom-out") zoomAt(view.a + view.d / 2, 2);
+    if (a === "zoom-fit") setView(0, DUR);
+    if (a === "cut") cutRegion();
+    if (a === "selvol") applySelVol();
+    if (a === "loop" && region) { beginEdit(); ed.loop = [...region]; endEdit(); region = null; changed(); }
+    if (a === "unloop") { beginEdit(); ed.loop = null; endEdit(); changed(); }
+    if (a === "undo") doUndo();
+    if (a === "reset") {
+      beginEdit(); Object.assign(ed, { start: 0, end: DUR }, structuredClone(EDIT_DEF)); endEdit();
+      region = null; syncFx(); changed();
+    }
     if (a === "silence") trimSilence();
     if (a === "cancel") close();
     if (a === "save") {
       const btn = e.target.closest("button"); btn.disabled = true;
+      stopPreview();
       const name = st.name.trim() || "Suono";
-      const wav = await renderWav(buf, st.start, st.end);
+      const out = await renderEdit(buf, ed);
+      const wav = encodeWav(out);
       const rec = {
         id: existing?.id || crypto.randomUUID(),
         order: existing?.order ?? sounds.length,
         name, icon: st.icon,
-        blob: wav,                        // versione tagliata, quella che si suona
-        source: existing?.source || file, // originale, così si può ri-tagliare
-        trim: { start: st.start, end: st.end },
-        duration: st.end - st.start,
-        volume: st.volume,                // 0–150 %
+        blob: wav,                        // versione montata, quella che si suona
+        source: existing?.source || file, // originale, così si può rimontare
+        trim: { start: ed.start, end: ed.end },
+        edit: Object.fromEntries(Object.keys(EDIT_DEF).map(k => [k, ed[k]])),
+        loopPts: loopPoints(ed),          // parte da ripetere, in secondi del suono montato (null = tutto)
+        duration: out.duration,
+        volume: st.volume,                // 0–200 % (sopra 100 il suono può distorcere: voluto, "earrape")
         mode: st.mode,                    // restart · pause · stop · overlap
         opts: { ...st.opts },             // { stopOthers, muteOthers, muteVoice, loop }
         hotkey: st.hotkey,                // null = predefinita, "none", oppure ["ControlLeft","Numpad1"]
@@ -1716,8 +2237,243 @@ async function openEditor(existing, fresh) {
     }
   });
 
+  syncFx();
   previewBtn.innerHTML = I.play_s + T("ed_play");
   requestAnimationFrame(draw);
+}
+
+// ------------------------------------------------------------ montaggio ---
+// Un suono montato = parte scelta del file (start–end) meno le sezioni tagliate, con dissolvenze
+// in entrata/uscita e velocità (cambia anche il tono, come un disco più veloce o più lento).
+const EDIT_DEF = {
+  cuts: [], gains: [], loop: null,        // tagli, volume per tratti [a, b, %], parte da ripetere [a, b]
+  fadeIn: 0, fadeOut: 0, speed: 1, pitch: 0, pad: 0,
+  reverse: false, normalize: false, radio: false,
+  bass: 0, drive: 0, echoMix: 0, echoTime: 0.25, echoFb: 35, revMix: 0, revTime: 2,
+};
+// cursori degli effetti: def = valore "spento" (always = parametro sempre attivo, senza azzeramento)
+const FX = [
+  { k: "fadeIn", g: "time", min: 0, max: 5, step: 0.05, unit: "s", def: 0 },
+  { k: "fadeOut", g: "time", min: 0, max: 5, step: 0.05, unit: "s", def: 0 },
+  { k: "speed", g: "time", min: 0.25, max: 4, step: 0.01, unit: "×", def: 1, log: true },
+  { k: "pitch", g: "time", min: -12, max: 12, step: 0.5, unit: "", def: 0 },
+  { k: "pad", g: "time", min: 0, max: 5, step: 0.05, unit: "s", def: 0 },
+  { k: "bass", g: "color", min: 0, max: 24, step: 0.5, unit: "dB", def: 0 },
+  { k: "drive", g: "color", min: 0, max: 100, step: 1, unit: "%", def: 0 },
+  { k: "echoMix", g: "space", min: 0, max: 100, step: 1, unit: "%", def: 0 },
+  { k: "echoTime", g: "space", min: 0.05, max: 1, step: 0.01, unit: "s", def: 0.25, always: true },
+  { k: "echoFb", g: "space", min: 0, max: 90, step: 1, unit: "%", def: 35, always: true },
+  { k: "revMix", g: "space", min: 0, max: 100, step: 1, unit: "%", def: 0 },
+  { k: "revTime", g: "space", min: 0.3, max: 6, step: 0.1, unit: "s", def: 2, always: true },
+];
+const FX_CHECKS = ["reverse", "normalize", "radio"];
+function fxHTML() {
+  const row = f => `<label class="fx"><span>${T("fx_" + f.k)}</span>
+    <input type="range" min="${f.log ? -2 : f.min}" max="${f.log ? 2 : f.max}" step="${f.log ? 0.01 : f.step}" data-fx="${f.k}">
+    <input type="number" min="${f.min}" max="${f.max}" step="${f.step}" data-fxn="${f.k}"><em>${f.unit}</em>
+    ${f.always ? "<i></i>" : `<button class="fx-reset" type="button" data-fxreset="${f.k}" title="${T("ed_reset")}">${I.refresh}</button>`}</label>`;
+  const check = (k, tip = "") => `<label class="fx-check" ${tip ? `title="${esc(tip)}"` : ""}><input type="checkbox" data-fxc="${k}"> ${T("fx_" + k)}</label>`;
+  const grp = (g, extra = "") => `<fieldset class="fx-grp"><legend>${T("fxg_" + g)}</legend>${FX.filter(f => f.g === g).map(row).join("")}${extra}</fieldset>`;
+  return grp("time", `<div class="fx-checks">${check("reverse")}${check("normalize", T("fx_normalize_tip"))}</div>`) +
+    grp("color", `<div class="fx-checks">${check("radio")}</div>`) + grp("space");
+}
+// parti che restano, in secondi del file originale
+function editSegments(ed) {
+  const cuts = (ed.cuts || []).map(([a, b]) => [Math.max(a, ed.start), Math.min(b, ed.end)])
+    .filter(([a, b]) => b > a).sort((p, q) => p[0] - q[0]);
+  const segs = [];
+  let t = ed.start;
+  for (const [a, b] of cuts) { if (a > t) segs.push([t, a]); t = Math.max(t, b); }
+  if (ed.end > t) segs.push([t, ed.end]);
+  return segs;
+}
+const editLength = ed => editSegments(ed).reduce((s, [a, b]) => s + b - a, 0) / (ed.speed || 1);
+// tempo nel suono montato → tempo nel file originale, e il contrario
+function outToSrc(ed, o) {
+  const sp = ed.speed || 1, segs = editSegments(ed);
+  let acc = 0;
+  for (const [a, b] of segs) { const d = (b - a) / sp; if (o <= acc + d) return a + Math.max(0, o - acc) * sp; acc += d; }
+  return segs.at(-1)?.[1] ?? ed.start;
+}
+function srcToOut(ed, t) {
+  const sp = ed.speed || 1;
+  let acc = 0;
+  for (const [a, b] of editSegments(ed)) { if (t < a) return acc; if (t <= b) return acc + (t - a) / sp; acc += (b - a) / sp; }
+  return acc;
+}
+// tempo nel suono finale (con silenzio iniziale e "al contrario") ↔ tempo nel file originale
+function fullOutToSrc(ed, o) {
+  const L = editLength(ed);
+  let c = Math.max(0, Math.min(L, o - (ed.pad || 0)));
+  if (ed.reverse) c = L - c;
+  return outToSrc(ed, c);
+}
+function srcToFullOut(ed, t) {
+  const L = editLength(ed);
+  let c = srcToOut(ed, t);
+  if (ed.reverse) c = L - c;
+  return c + (ed.pad || 0);
+}
+// parte da ripetere in secondi del suono finale, oppure null
+function loopPoints(ed) {
+  if (!ed.loop) return null;
+  const a = srcToFullOut(ed, ed.loop[0]), b = srcToFullOut(ed, ed.loop[1]);
+  const p = [Math.min(a, b), Math.max(a, b)];
+  return p[1] - p[0] > 0.01 ? p : null;
+}
+// durata della coda di eco e riverbero
+function fxTail(ed) {
+  let t = 0;
+  if (ed.echoMix > 0) {
+    const fb = ed.echoFb / 100, reps = fb > 0.01 ? Math.ceil(Math.log(0.001) / Math.log(fb)) : 1;
+    t = Math.max(t, Math.min(8, ed.echoTime * (reps + 1)));
+  }
+  if (ed.revMix > 0) t = Math.max(t, ed.revTime);
+  return t;
+}
+// Cambio di durata senza cambiare il tono (WSOLA): finestre di 21 ms sovrapposte, ognuna
+// spostata di poco per combaciare con la precedente. Serve al cambio di tono a velocità invariata.
+function stretch(chans, outLen) {
+  const inLen = chans[0].length, W = 1024, Hs = W / 2, tol = 256;
+  if (inLen < W * 2) {
+    return chans.map(d => {
+      const o = new Float32Array(outLen);
+      for (let i = 0; i < outLen; i++) o[i] = d[Math.min(inLen - 1, Math.floor(i * inLen / outLen))];
+      return o;
+    });
+  }
+  const Ha = Hs * inLen / outLen;
+  const win = new Float32Array(W);
+  for (let i = 0; i < W; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / W);
+  const mono = chans.length > 1 ? chans[0].map((v, i) => v + chans[1][i]) : chans[0];
+  const outs = chans.map(() => new Float32Array(outLen + W)), wsum = new Float32Array(outLen + W);
+  let prev = 0;
+  for (let k = 0; k * Hs < outLen; k++) {
+    const op = k * Hs, nominal = Math.min(inLen - W, Math.round(k * Ha));
+    let best = nominal;
+    const nat = prev + Hs; // continuazione naturale della finestra precedente
+    if (k > 0 && nat + W <= inLen) {
+      let bc = -Infinity;
+      const lo = Math.max(0, nominal - tol), hi = Math.min(inLen - W, nominal + tol);
+      for (let c = lo; c <= hi; c += 2) {
+        let sum = 0;
+        for (let i = 0; i < Hs; i += 4) sum += mono[c + i] * mono[nat + i];
+        if (sum > bc) { bc = sum; best = c; }
+      }
+    }
+    for (let ch = 0; ch < chans.length; ch++) {
+      const o = outs[ch], d = chans[ch];
+      for (let i = 0; i < W; i++) o[op + i] += d[best + i] * win[i];
+    }
+    for (let i = 0; i < W; i++) wsum[op + i] += win[i];
+    prev = best;
+  }
+  return outs.map(o => {
+    const r = new Float32Array(outLen);
+    for (let i = 0; i < outLen; i++) r[i] = wsum[i] > 0.05 ? o[i] / wsum[i] : 0;
+    return r;
+  });
+}
+// curva della distorsione: 0 = pulito, 100 = saturazione forte
+function driveCurve(d) {
+  const k = d / 100 * 60, n = 2048, c = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = (1 + k) * x / (1 + k * Math.abs(x)); }
+  return c;
+}
+// risposta di una stanza: rumore che si spegne (sempre uguale, così l'anteprima è identica al salvato)
+function reverbImpulse(ctx, secs) {
+  const len = Math.max(1, Math.round(secs * ctx.sampleRate)), b = ctx.createBuffer(2, len, ctx.sampleRate);
+  let seed = 12345;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x3fffffff) - 1;
+  for (let c = 0; c < 2; c++) {
+    const d = b.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = rnd() * Math.exp(-6.9 * i / len);
+  }
+  return b;
+}
+// il montaggio vero e proprio, a 48 kHz:
+// 1) parti rimaste con velocità e tono · 2) al contrario · 3) volume per tratti, dissolvenze, effetti · 4) normalizza
+async function renderEdit(buf, ed) {
+  ed = { ...EDIT_DEF, ...ed };
+  const SR = 48000, ch = Math.min(2, buf.numberOfChannels);
+  const sp = ed.speed || 1, pr = 2 ** ((ed.pitch || 0) / 12), rate = sp * pr;
+  const segs = editSegments(ed), L = Math.max(1 / SR, editLength(ed));
+  const off = new OfflineAudioContext(ch, Math.max(1, Math.round(L / pr * SR)), SR);
+  const X = 0.004; // 4 ms di raccordo a ogni taglio: niente "click"
+  let t = 0;
+  segs.forEach(([a, b], i) => {
+    const d = (b - a) / rate, x = Math.min(X, d / 2);
+    const src = off.createBufferSource();
+    src.buffer = buf; src.playbackRate.value = rate;
+    const g = off.createGain();
+    src.connect(g); g.connect(off.destination);
+    if (i > 0) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + x); }
+    if (i < segs.length - 1) { g.gain.setValueAtTime(1, t + d - x); g.gain.linearRampToValueAtTime(0, t + d); }
+    src.start(t, a, b - a);
+    t += d;
+  });
+  const body = await off.startRendering();
+  let chans = [...Array(ch)].map((_, c) => body.getChannelData(c));
+  if (pr !== 1) chans = stretch(chans, Math.max(1, Math.round(L * SR))); // il tono resta cambiato, la durata torna giusta
+  if (ed.reverse) chans = chans.map(d => d.slice().reverse());
+
+  const n = chans[0].length, Lc = n / SR, pad = ed.pad || 0;
+  const off2 = new OfflineAudioContext(ch, Math.max(1, Math.round((pad + Lc + fxTail(ed)) * SR)), SR);
+  const b2 = off2.createBuffer(ch, n, SR);
+  chans.forEach((d, c) => b2.copyToChannel(d, c));
+  const src = off2.createBufferSource();
+  src.buffer = b2;
+  const sec = off2.createGain(), fade = off2.createGain();
+  src.connect(sec); sec.connect(fade);
+  // volume per tratti (5 ms di raccordo)
+  const R = 0.005;
+  const gains = (ed.gains || []).map(([a, b, v]) => {
+    let x = srcToOut(ed, a), y = srcToOut(ed, b);
+    if (ed.reverse) [x, y] = [Lc - y, Lc - x];
+    return [pad + x, pad + y, v / 100];
+  }).filter(([x, y]) => y - x > 0.002).sort((p, q) => p[0] - q[0]);
+  for (const [x, y, v] of gains) {
+    sec.gain.setValueAtTime(1, Math.max(0, x - R)); sec.gain.linearRampToValueAtTime(v, x);
+    sec.gain.setValueAtTime(v, Math.max(x, y - R)); sec.gain.linearRampToValueAtTime(1, y);
+  }
+  const fi = Math.min(ed.fadeIn || 0, Lc / 2), fo = Math.min(ed.fadeOut || 0, Lc / 2);
+  if (fi > 0) { fade.gain.setValueAtTime(0, pad); fade.gain.linearRampToValueAtTime(1, pad + fi); }
+  if (fo > 0) { fade.gain.setValueAtTime(1, Math.max(pad + fi, pad + Lc - fo)); fade.gain.linearRampToValueAtTime(0, pad + Lc); }
+  let node = fade;
+  const chain = f => { node.connect(f); node = f; };
+  if (ed.bass > 0) {
+    const f = off2.createBiquadFilter(); f.type = "lowshelf"; f.frequency.value = 120; f.gain.value = ed.bass; chain(f);
+  }
+  if (ed.radio) {
+    const hp = off2.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 400; hp.Q.value = 0.9; chain(hp);
+    const lp = off2.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3200; lp.Q.value = 0.9; chain(lp);
+    const pk = off2.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 1700; pk.gain.value = 6; chain(pk);
+  }
+  if (ed.drive > 0) {
+    const ws = off2.createWaveShaper(); ws.curve = driveCurve(ed.drive); ws.oversample = "4x"; chain(ws);
+  }
+  node.connect(off2.destination);
+  if (ed.echoMix > 0) {
+    const dl = off2.createDelay(2), fb = off2.createGain(), wet = off2.createGain();
+    dl.delayTime.value = ed.echoTime; fb.gain.value = Math.min(0.9, ed.echoFb / 100); wet.gain.value = ed.echoMix / 100;
+    node.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(off2.destination);
+  }
+  if (ed.revMix > 0) {
+    const cv = off2.createConvolver(), wet = off2.createGain();
+    cv.buffer = reverbImpulse(off2, ed.revTime); wet.gain.value = ed.revMix / 100;
+    node.connect(cv); cv.connect(wet); wet.connect(off2.destination);
+  }
+  src.start(pad);
+  const out = await off2.startRendering();
+  if (ed.normalize) {
+    let peak = 0;
+    for (let c = 0; c < out.numberOfChannels; c++) for (const v of out.getChannelData(c)) { const a = Math.abs(v); if (a > peak) peak = a; }
+    if (peak > 1e-4) {
+      const k = 0.944 / peak; // −0,5 dB
+      for (let c = 0; c < out.numberOfChannels; c++) { const d = out.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= k; }
+    }
+  }
+  return out;
 }
 
 const asDataURL = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
@@ -1842,13 +2598,11 @@ function squareImage(file, size) {
 
 // taglia + converte a 48 kHz + codifica WAV PCM 16 bit
 async function renderWav(buf, start, end) {
-  const SR = 48000, ch = Math.min(2, buf.numberOfChannels);
-  const len = Math.max(1, Math.round((end - start) * SR));
-  const off = new OfflineAudioContext(ch, len, SR);
-  const src = off.createBufferSource();
-  src.buffer = buf; src.connect(off.destination);
-  src.start(0, start, end - start);
-  const out = await off.startRendering();
+  return encodeWav(await renderEdit(buf, { start, end, ...EDIT_DEF }));
+}
+// WAV 16 bit 48 kHz, al massimo 2 canali
+function encodeWav(out) {
+  const SR = out.sampleRate, ch = Math.min(2, out.numberOfChannels), len = out.length;
   const data = new DataView(new ArrayBuffer(44 + len * ch * 2));
   const w = (o, s) => [...s].forEach((c, i) => data.setUint8(o + i, c.charCodeAt(0)));
   w(0, "RIFF"); data.setUint32(4, 36 + len * ch * 2, true); w(8, "WAVE");
@@ -1872,7 +2626,15 @@ function row(label, sub, ctl, extra = "") {
   return `<div class="row ${extra}"><div class="lbl"><b>${label}</b><span>${sub}</span></div><div class="ctl">${ctl}</div></div>`;
 }
 const toggle = (key) => `<label class="toggle"><input type="checkbox" data-s="${key}" ${S[key] ? "checked" : ""}><span></span></label>`;
-const slider = (key) => `<input type="range" min="0" max="100" data-s="${key}" value="${S[key]}"><span class="val" data-v="${key}">${S[key]}%</span>`;
+const slider = (key, max = 100) => `<input type="range" min="0" max="${max}" data-s="${key}" value="${S[key]}"><span class="val" data-v="${key}">${S[key]}%</span>`;
+
+// VB-CABLE si installa come uscita predefinita di Windows: allora non si sente più nulla
+function winDefaultWarn() {
+  if (!winDefaultOut || !isVirtualOut(winDefaultOut)) return "";
+  return `<div class="vmic"><div class="vmic-text">${T("win_default_virtual", { d: esc(shortDev(winDefaultOut)) })}</div>
+    ${NATIVE.app ? `<div class="vmic-btns"><button class="btn primary" data-a="win-fix">${esc(T("win_fix", { d: shortDev(monitorOut().label || "") }))}</button>
+      <button class="btn secondary" data-a="win-sound">${T("win_sound")}</button></div>` : ""}</div>`;
+}
 
 // pannello del microfono virtuale: manca VB-CABLE → istruzioni · trovato → rinomina · pronto
 function vmicPanel() {
@@ -1918,11 +2680,21 @@ function renderSettings() {
           ${outs.map(o => `<option value="${esc(o.id)}" ${o.id === S.output ? "selected" : ""}>${esc(o.label)}</option>`).join("")}
           <option value="none" ${S.output === "none" ? "selected" : ""}>${esc(T("out_none"))}</option></select>`) +
       vmicPanel() +
+      (NATIVE.app && cable?.installed ? row(T("vmic_def"), T("vmic_def_sub"), toggle("vmicDefault")) : "") +
+      winDefaultWarn() +
       row(T("monitor"), T("monitor_sub"), toggle("monitor")) +
-      row(T("mic_vol"), "", slider("micVol")) +
+      (S.monitor ? row(T("mon_out"), T("mon_out_sub"),
+        `<select data-s="monOut">
+          <option value="auto" ${!S.monOut || S.monOut === "auto" ? "selected" : ""}>${esc(T("mon_auto", { d: shortDev(monitorOut().label || "—") }))}</option>
+          ${outs.filter(o => !isVirtualOut(o.label)).map(o => `<option value="${esc(o.id)}" ${o.id === S.monOut ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select>`) : "") +
+      row(T("mic_vol"), T("mic_vol_sub"), slider("micVol", 200)) +
+      row(T("mic_level"), T("mic_level_sub"),
+        `<div class="meter" id="micMeter" data-state="silent"><i></i><b></b><s></s></div><span class="val meter-val" id="micDb">${T("lvl_silent")}</span>`) +
       row(T("sfx_vol"), "", slider("sfxVol"))),
     card(T("noise"), T("noise_sub"),
-      row(T("noise_enable"), T("noise_enable_sub"), toggle("noise"))),
+      row(T("noise_enable"), T("noise_enable_sub"), toggle("noise")) +
+      (S.noise ? row(T("nr_mode"), T("nr_mode_sub"), `<div class="choices">
+        ${choice("nrMode", "strong", T("nr_strong"))}${choice("nrMode", "max", T("nr_max"))}</div>`) : "")),
     card(T("board"), T("board_sub"), `<div class="choices">
       ${LAYOUTS.map(l => choice("layout", l, l.replace("x", " × "), miniGrid(l))).join("")}</div>`),
     card(T("shortcuts"), T("shortcuts_sub"), `<div class="choices" style="margin-bottom:14px">
@@ -1934,8 +2706,9 @@ function renderSettings() {
       row(T("autostart"), T("autostart_sub"), toggle("autostart")) +
       row(T("minimized"), T("minimized_sub"), toggle("minimized"))),
     card(T("info"), T("info_sub"), `<div class="info">
-      <p>${NATIVE.app ? T("info1", { p: `<code>${esc(dataDir)}</code>` }) : T("info1_web")}</p>
-      <p>${T("info2")}</p><p>${T("info3")}</p><p>${T(NATIVE.app ? "info4_app" : "info4")}</p></div>`),
+      <p>${NATIVE.app ? T("info1", { p: `<button class="path-link" data-a="open-data" title="${esc(T("open_folder"))}"><code>${esc(dataDir)}</code></button>` }) : T("info1_web")}</p>
+      <p>${T("info2")}</p><p>${T("info3")}</p><p>${T(NATIVE.app ? "info4_app" : "info4")}</p>
+      ${appBuild ? `<p class="build">${T("build", { v: appBuild[0], d: new Date(appBuild[1] * 1000).toLocaleString(LANG === "en" ? "en-GB" : "it-IT", { dateStyle: "short", timeStyle: "short" }) })}</p>` : ""}</div>`),
   ].join("");
 }
 
@@ -1945,6 +2718,7 @@ $("#settingsBody").addEventListener("click", async e => {
     const { choice: group, key } = b.dataset;
     if (group === "layout") return setLayout(key);
     S[group] = key; save();
+    if (group === "nrMode") applyRouting();
     if (group === "theme") applyTheme();
     if (group === "language") { LANG = key; renderStatic(); }
     renderSettings(); renderBoard(); sizeBoard();
@@ -1958,6 +2732,14 @@ $("#settingsBody").addEventListener("click", async e => {
   if (e.target.closest('[data-a="vbcable"]')) NATIVE.openUrl("https://vb-audio.com/Cable/");
   if (e.target.closest('[data-a="vmic-check"]')) { await Promise.all([listMics(false), checkCable()]); renderSettings(); renderHeader(); applyRouting(); }
   if (e.target.closest('[data-a="vmic-rename"]')) await renameCable(false);
+  if (e.target.closest('[data-a="win-sound"]')) NATIVE.openUrl("ms-settings:sound");
+  if (e.target.closest('[data-a="win-fix"]')) {
+    const d = monitorOut().label;
+    try { await NATIVE.invoke("set_default_output", { label: d }); toast(T("t_win_fixed", { d: shortDev(d) })); }
+    catch (err) { NATIVE.log("uscita predefinita non cambiata:", String(err)); NATIVE.openUrl("ms-settings:sound"); }
+    await listMics(false); renderSettings(); applyRouting();
+  }
+  if (e.target.closest('[data-a="open-data"]')) NATIVE.invoke("open_data_dir").catch(e => NATIVE.log("cartella non aperta:", String(e)));
   if (e.target.closest('[data-a="vmic-restore"]')) await renameCable(true);
 });
 $("#settingsBody").addEventListener("input", e => {
@@ -1969,9 +2751,10 @@ $("#settingsBody").addEventListener("input", e => {
   save();
   if (k === "sfxVol" && sfxGain) sfxGain.gain.value = S.sfxVol / 100;
   if (k === "micVol") applyGains();
-  if (k === "noise" || k === "output") renderSettings();
+  if (k === "noise" || k === "output" || k === "monitor") renderSettings();
   if (k === "noise" || k === "input") renderHeader();
-  if (["output", "input", "noise", "monitor"].includes(k)) { audio(); applyRouting(); }
+  if (k === "vmicDefault") syncVmicDefault().then(() => applyRouting());
+  if (["output", "input", "noise", "monitor", "monOut"].includes(k)) { audio(); applyRouting(); }
   if (k === "autostart" || k === "minimized") syncAutostart();
 });
 
@@ -2014,13 +2797,18 @@ board.addEventListener("drop", e => {
 
 // ----------------------------------------------------------------- avvio ---
 // avvio con Windows: una voce nel registro dell'utente, aggiornata quando cambia l'impostazione
-let dataDir = "";
+let dataDir = "", appBuild = null;
 function syncAutostart() {
   if (NATIVE.app) NATIVE.invoke("set_autostart", { enabled: !!S.autostart, minimized: !!S.minimized }).catch(e => console.warn(e));
 }
 (async () => {
   applyTheme();
   if (NATIVE.app) dataDir = await NATIVE.invoke("data_dir").catch(() => "");
+  if (NATIVE.app) appBuild = await NATIVE.invoke("app_build").catch(() => null);
+  // copia sicura delle impostazioni: vince la più recente
+  const kv = await db.getKv("settings").catch(() => null);
+  if (kv && (kv.savedAt || 0) > (S.savedAt || 0)) { Object.assign(S, kv); LANG = S.language; applyTheme(); localStorage.setItem("vibes.settings", JSON.stringify(S)); }
+  else if (!kv) save();
   await Promise.all([listMics(NATIVE.app), checkCable()]); // nell'app il permesso al microfono è già concesso
   syncAutostart();
   await loadSounds();
@@ -2030,5 +2818,6 @@ function syncAutostart() {
   showPage("home");
   NATIVE.log("avvio", { versione: "0.1.0", suoni: sounds.length, scorciatoie: S.hkMode });
   if (NATIVE.app) setTimeout(async () => NATIVE.log("tasti globali:", await NATIVE.invoke("keys_status")), 1500);
+  await syncVmicDefault();
   if (NATIVE.app) audio(); // nell'app il microfono va subito all'uscita virtuale, senza aspettare un clic
 })();

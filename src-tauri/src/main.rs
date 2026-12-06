@@ -4,12 +4,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod cable;
+mod defmic;
 mod keys;
 mod youtube;
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, WindowEvent};
+use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const RUN_NAME: &str = "VibeS Board";
@@ -35,6 +36,27 @@ fn show_window(app: AppHandle) {
 #[tauri::command]
 fn quit(app: AppHandle) {
     app.exit(0);
+}
+
+/// Versione e momento della build (secondi dal 1970), per le impostazioni.
+#[tauri::command]
+fn app_build() -> (String, u64) {
+    (env!("CARGO_PKG_VERSION").to_string(), env!("VIBES_BUILD").parse().unwrap_or(0))
+}
+
+/// Segnale "VibeS Board è aperta", usato da `--quit`: se non c'è niente da chiudere non si apre l'app.
+const RUNNING_MUTEX: windows::core::PCWSTR = windows::core::w!(r"Local\VibeSBoard.Running");
+
+fn already_running() -> bool {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Threading::{OpenMutexW, SYNCHRONIZATION_SYNCHRONIZE};
+    match unsafe { OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, false, RUNNING_MUTEX) } {
+        Ok(h) => {
+            let _ = unsafe { CloseHandle(h) };
+            true
+        }
+        Err(_) => false,
+    }
 }
 
 #[tauri::command]
@@ -94,6 +116,17 @@ fn log_line(app: AppHandle, line: String) {
     }
 }
 
+/// Apre in Esplora file la cartella con suoni e impostazioni.
+#[tauri::command]
+fn open_data_dir(app: AppHandle) -> Result<(), String> {
+    let dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?;
+    std::process::Command::new("explorer")
+        .arg(dir)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 /// Apre nel browser predefinito solo indirizzi noti (pagina di VB-CABLE, sito del progetto).
 #[tauri::command]
 fn open_url(url: String) -> Result<(), String> {
@@ -102,7 +135,8 @@ fn open_url(url: String) -> Result<(), String> {
         "https://github.com/A-Telmon/",
         "https://a-telmon.github.io/",
     ];
-    if !ALLOWED.iter().any(|p| url.starts_with(p)) {
+    // impostazioni audio di Windows (per cambiare l'uscita predefinita)
+    if !ALLOWED.iter().any(|p| url.starts_with(p)) && url != "ms-settings:sound" {
         return Err("indirizzo non consentito".into());
     }
     std::process::Command::new("explorer")
@@ -144,10 +178,24 @@ fn main() {
     if let Some(code) = cable::handle_cli() {
         std::process::exit(code);
     }
+    // --quit (usato dall'installer prima di aggiornare): chiude quella aperta, altrimenti non fa niente
+    if std::env::args().any(|a| a == "--quit") && !already_running() {
+        std::process::exit(0);
+    }
     tauri::Builder::default()
         // una sola VibeS Board alla volta: riaprirla porta in primo piano quella già attiva
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
+        // con --quit (es. prima di un aggiornamento) chiude quella già attiva in modo pulito,
+        // così WebView2 salva su disco suoni e impostazioni
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if args.iter().any(|a| a == "--quit") {
+                app.exit(0);
+            } else {
+                show_main(app);
+            }
+        }))
         .setup(|app| {
+            // resta aperto finché l'app è aperta (Windows lo chiude all'uscita)
+            let _ = unsafe { windows::Win32::System::Threading::CreateMutexW(None, false, RUNNING_MUTEX) };
             let open = MenuItem::with_id(app, "open", "Apri VibeS Board", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Esci", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &quit])?;
@@ -192,16 +240,26 @@ fn main() {
             show_window,
             quit,
             launch_minimized,
+            app_build,
             set_autostart,
             data_dir,
             open_url,
+            open_data_dir,
             log_line,
             keys::keys_status,
             youtube::yt_download,
             youtube::yt_take,
             cable::cable_status,
-            cable::cable_rename
+            cable::cable_rename,
+            defmic::vmic_default,
+            defmic::set_default_output
         ])
-        .run(tauri::generate_context!())
-        .expect("errore all'avvio di VibeS Board");
+        .build(tauri::generate_context!())
+        .expect("errore all'avvio di VibeS Board")
+        .run(|app, event| {
+            // alla chiusura (Esci, tasto in basso a sinistra, --quit) torna il microfono vero
+            if let RunEvent::Exit = event {
+                defmic::restore(app);
+            }
+        });
 }

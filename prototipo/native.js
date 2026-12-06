@@ -45,9 +45,10 @@
     app: !!TAURI,
     invoke: (cmd, args) => (TAURI ? TAURI.core.invoke(cmd, args) : Promise.reject(new Error("solo nell'app"))),
     listen: (ev, fn) => (TAURI ? TAURI.event.listen(ev, e => fn(e.payload)) : Promise.resolve(() => {})),
-    // fn(code, down) per ogni tasto premuto o rilasciato in tutto Windows
+    // fn(code, down, evento) per ogni tasto premuto o rilasciato in tutto Windows;
+    // evento.vk = codice virtuale, evento.held = tasti fisicamente premuti (solo alla pressione)
     onKey(fn) {
-      return this.listen("vibes-key", p => { const c = codeOf(p); if (c) fn(c, p.down); });
+      return this.listen("vibes-key", p => { const c = codeOf(p); if (c) fn(c, p.down, p); });
     },
     // nell'app scrive in vibes.log; nel browser va solo nella console
     log(...parts) {
