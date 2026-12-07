@@ -5,7 +5,7 @@
 Soundboard leggera per Windows: manda i tuoi suoni nel microfono di Discord, OBS e dei giochi,
 con riduzione del rumore, scorciatoie da tastiera e un editor per montare i suoni.
 
-> **Stato: versione di prova 0.1.0.** L'installer per Windows è nella pagina **Releases** del progetto
+> **Versione 1.0.0.** L'installer per Windows è nella pagina **Releases** del progetto
 > (note in [RELEASE_NOTES.md](RELEASE_NOTES.md)). Per mandare voce e suoni su Discord serve
 > [VB-CABLE](https://vb-audio.com/Cable/), gratuito: l'installer lo scarica e lo installa per te (se vuoi) e lo rinomina in «VibeS Board Mic».
 
@@ -28,7 +28,9 @@ con riduzione del rumore, scorciatoie da tastiera e un editor per montare i suon
 ## Editor di montaggio
 ![L'editor di montaggio con un taglio, una parte al 250%, una parte da ripetere ed effetti attivi](assets/editor.jpg)
 
-Si apre aggiungendo un suono o con *Taglia audio*. L'ascolto nell'editor va solo nelle tue cuffie, non nel microfono virtuale,
+Si apre aggiungendo un suono o con *Taglia audio*. In alto a destra un interruttore sceglie la modalità:
+**Facile** (solo la parte da A a B con le due maniglie, più ascolto, taglio dei silenzi e ripristino) o **Avanzata**, con tutti gli strumenti qui sotto.
+La scelta resta salvata. L'ascolto nell'editor va solo nelle tue cuffie, non nel microfono virtuale,
 e fa già sentire tutte le modifiche.
 - **Forma d'onda con zoom** (rotellina, Maiusc+rotellina per scorrere) e **testina** da spostare anche durante l'ascolto.
 - **Inizio e fine** con le maniglie, **taglio dei silenzi** automatico.
@@ -74,7 +76,7 @@ Poi apri `http://localhost:8790`. Con GitHub Pages attivo si prova anche online 
 | `assets/` | immagini per la pagina, il README e l'icona dell'app |
 
 ## Scelte tecniche
-| Tema | In 0.1.0 | Più avanti |
+| Tema | In 1.0 | Più avanti |
 |---|---|---|
 | Tecnologia | **Tauri 2** (Rust + WebView2 di Windows): installer di pochi MB, avvio rapido; l'interfaccia è la stessa del banco di prova | — |
 | Audio | Web Audio dentro WebView2, uscita scelta con `setSinkId` (cavo virtuale) e seconda uscita per le cuffie; limitatore solo sulla voce | motore in Rust (WASAPI con `cpal`) per latenza ancora più bassa |

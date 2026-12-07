@@ -222,6 +222,8 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 !define MUI_LANGDLL_REGISTRY_ROOT "HKCU"
 !define MUI_LANGDLL_REGISTRY_KEY "${MANUPRODUCTKEY}"
 !define MUI_LANGDLL_REGISTRY_VALUENAME "Installer Language"
+; VibeS Board: la scelta della lingua si mostra sempre, con l'inglese preselezionato
+!define MUI_LANGDLL_ALWAYSSHOW
 
 ; Installer pages, must be ordered as they appear
 ; 1. Welcome Page
@@ -501,6 +503,7 @@ Function .onInit
   ${EndIf}
 
   !if "${DISPLAYLANGUAGESELECTOR}" == "true"
+    StrCpy $LANGUAGE ${LANG_ENGLISH} ; VibeS Board: inglese, se non è stata scelta un'altra lingua prima
     !insertmacro MUI_LANGDLL_DISPLAY
   !endif
 

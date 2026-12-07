@@ -766,3 +766,13 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .fx-check { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; cursor: pointer; }
 .fx-check input { accent-color: var(--pink); width: 16px; height: 16px; }
 .info .build { color: var(--muted); font-size: 12.5px; }
+
+/* editor: modalità facile / avanzata */
+.ed-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ed-head h2 { margin-bottom: 0; }
+.ed-mode { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--muted); user-select: none; }
+.ed-mode .toggle { cursor: pointer; }
+.editor.easy .m-easy, .editor:not(.easy) .m-adv { color: var(--text); }
+.editor.easy .adv, .editor:not(.easy) .easy-only { display: none !important; }
+.ed-note { font-size: 12.5px; color: var(--cyan); margin: -6px 0 12px; }
+.btn[hidden] { display: none; }

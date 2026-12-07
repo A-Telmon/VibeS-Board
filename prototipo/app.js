@@ -180,6 +180,12 @@ const STRINGS = { // chiave: [italiano, inglese]
   ed_emoji_ph: ["oppure scrivi un'emoji", "or type an emoji"],
   ed_hint: ["Maniglie rosa/azzurra: inizio e fine. Trascina sulla forma d'onda per selezionare una parte: puoi tagliarla (Canc), cambiarne il volume o farla ripetere; clic su una parte tagliata per rimetterla. Clic o righello: sposta la testina, anche mentre suona. Rotellina: zoom · Maiusc+rotellina: scorri · Spazio: ascolta · Ctrl+Z: annulla. L'ascolto va solo nelle tue cuffie.",
             "Pink/cyan handles: start and end. Drag on the waveform to select a part: you can cut it (Delete), change its volume or loop it; click a cut part to bring it back. Click or ruler: move the playhead, even while playing. Wheel: zoom · Shift+wheel: scroll · Space: play · Ctrl+Z: undo. Preview plays only in your headphones."],
+  ed_hint_easy: ["Trascina la maniglia rosa (inizio) e quella azzurra (fine) per tenere solo la parte da A a B. Clic sulla forma d'onda: sposta la testina · Spazio: ascolta. L'ascolto va solo nelle tue cuffie.",
+                 "Drag the pink (start) and cyan (end) handles to keep only the part from A to B. Click the waveform: move the playhead · Space: play. Preview plays only in your headphones."],
+  ed_easy: ["Facile", "Easy"], ed_adv: ["Avanzata", "Advanced"],
+  ed_mode_tip: ["Modalità dell'editor: facile (solo inizio e fine) o avanzata (tagli, effetti, zoom)", "Editor mode: easy (start and end only) or advanced (cuts, effects, zoom)"],
+  ed_adv_note: ["Questo suono ha anche modifiche avanzate (tagli, effetti o velocità): restano attive. Passa a «Avanzata» per vederle.",
+                "This sound also has advanced edits (cuts, effects or speed): they stay on. Switch to «Advanced» to see them."],
   hk: ["Scorciatoia", "Shortcut"],
   hk_key: ["Tasto del suono", "Sound key"],
   hk_record: ["Registra", "Record"],
@@ -304,7 +310,7 @@ const I = {
 
 // ------------------------------------------------------------ impostazioni ---
 const LAYOUTS = ["3x3", "4x2", "4x3", "5x3"];
-const DEFAULTS = {
+const DEFAULTS = { edAdvanced: false,
   theme: "dark", language: "it", layout: "3x3", input: "default",
   noise: true, nrMode: "max", monitor: true, monOut: "auto", vmicDefault: false, micVol: 100, sfxVol: 80,
   autostart: true, minimized: true,
@@ -1744,25 +1750,30 @@ async function openEditor(existing, fresh) {
   let region = null;           // parte selezionata trascinando [a, b], da tagliare
   let view = { a: 0, d: DUR }; // parte visibile (zoom)
 
-  const back = h(`<div class="modal-back"><div class="modal editor">
-    <h2>${T(existing ? "ed_edit" : "ed_new")}</h2>
+  const back = h(`<div class="modal-back"><div class="modal editor${S.edAdvanced ? "" : " easy"}">
+    <div class="ed-head"><h2>${T(existing ? "ed_edit" : "ed_new")}</h2>
+      <div class="ed-mode" title="${esc(T("ed_mode_tip"))}"><span class="m-easy">${T("ed_easy")}</span>
+        <label class="toggle"><input type="checkbox" data-mode ${S.edAdvanced ? "checked" : ""} aria-label="${esc(T("ed_adv"))}"><span></span></label>
+        <span class="m-adv">${T("ed_adv")}</span></div></div>
     <p class="file">${esc(file.name || "audio")} · ${T("ed_orig")} ${fmt(DUR)}</p>
-    <p class="ed-hint">${T("ed_hint")}</p>
+    <p class="ed-hint adv">${T("ed_hint")}</p>
+    <p class="ed-hint easy-only">${T("ed_hint_easy")}</p>
+    <p class="ed-note easy-only" hidden>${T("ed_adv_note")}</p>
     <div class="wave-wrap"><canvas></canvas><div class="handle start"></div><div class="handle end"></div></div>
-    <input type="range" class="ed-scroll" min="0" max="1000" value="0" aria-label="${T("ed_scroll")}">
+    <input type="range" class="ed-scroll adv" min="0" max="1000" value="0" aria-label="${T("ed_scroll")}">
     <div class="times"></div>
     <div class="ed-tools">
       <button class="btn primary" data-a="preview"></button>
-      <div class="ed-group">
+      <div class="ed-group adv">
         <button class="btn secondary" data-a="zoom-out" title="${T("ed_zoom_out")}">−</button>
         <button class="btn secondary" data-a="zoom-in" title="${T("ed_zoom_in")}">+</button>
         <button class="btn secondary" data-a="zoom-fit">${T("ed_zoom_fit")}</button>
       </div>
-      <button class="btn secondary" data-a="undo" disabled title="Ctrl+Z">↶ ${T("ed_undo")}</button>
+      <button class="btn secondary adv" data-a="undo" disabled title="Ctrl+Z">↶ ${T("ed_undo")}</button>
       <button class="btn secondary" data-a="silence">${I.scissors}${T("ed_silence")}</button>
       <button class="btn secondary" data-a="reset">${I.refresh}${T("ed_reset")}</button>
     </div>
-    <div class="ed-sel">
+    <div class="ed-sel adv">
       <span class="ed-sel-lbl">${T("ed_sel")}</span><span class="ed-sel-none">${T("ed_sel_none")}</span>
       <button class="btn secondary" data-a="cut" disabled>${I.scissors}${T("ed_cut")}</button>
       <span class="selvol">${T("ed_selvol")} <input type="number" min="0" max="400" step="5" value="150" data-selvol>%
@@ -1770,7 +1781,7 @@ async function openEditor(existing, fresh) {
       <button class="btn secondary" data-a="loop" disabled title="${esc(T("ed_loop_tip"))}">${I.repeat}${T("ed_loop")}</button>
       <button class="btn secondary" data-a="unloop" hidden>${T("ed_unloop")}</button>
     </div>
-    <div class="ed-fx">${fxHTML()}</div>
+    <div class="ed-fx adv">${fxHTML()}</div>
     ${soundFormHTML(st)}
     <div class="modal-foot">
       <button class="btn secondary" data-a="cancel">${T("cancel")}</button>
@@ -1785,6 +1796,17 @@ async function openEditor(existing, fresh) {
   const scroll = back.querySelector(".ed-scroll");
   const previewBtn = back.querySelector('[data-a="preview"]');
   const undoBtn = back.querySelector('[data-a="undo"]');
+  // modalità facile: solo inizio e fine (da A a B); l'avanzata ha tagli, zoom ed effetti
+  const modal = back.querySelector(".modal");
+  const adv = () => !modal.classList.contains("easy");
+  const hasAdvEdits = () => Object.keys(EDIT_DEF).some(k => JSON.stringify(ed[k]) !== JSON.stringify(EDIT_DEF[k]));
+  function setMode(on) {
+    modal.classList.toggle("easy", !on);
+    S.edAdvanced = on; save();
+    if (!on) { region = null; view = { a: 0, d: DUR }; peaksKey = ""; }
+    draw();
+  }
+  back.querySelector("[data-mode]").addEventListener("change", e => setMode(e.target.checked));
   // anteprima: contesto audio a parte, solo in cuffia (mai nel microfono virtuale)
   const pv = { ctx: null, src: null, gain: null, t0: 0, buf: null, key: "", rendering: null };
   bindSoundForm(back.querySelector(".ss"), st, {
@@ -1947,6 +1969,12 @@ async function openEditor(existing, fresh) {
       el.style.display = x < -8 || x > w + 8 ? "none" : "";
       el.style.left = x + "px"; el.style.height = WH + "px";
     }
+    back.querySelector(".ed-note").hidden = adv() || !hasAdvEdits();
+    if (!adv()) {
+      timesEl.innerHTML = `${T("ed_start")} <b>${fmt(ed.start)}</b> · ${T("ed_end")} <b>${fmt(ed.end)}</b> · ${T("ed_len")} <b>${fmt(total + (ed.pad || 0))}</b>`;
+      scroll.hidden = true;
+      return;
+    }
     timesEl.innerHTML = `${T("ed_start")} <b>${fmt(ed.start)}</b> · ${T("ed_end")} <b>${fmt(ed.end)}</b> · ` +
       `${T("ed_len")} <b>${fmt(total + (ed.pad || 0))}</b> · ${T("ed_cursor")} <b>${fmtMs(cursor)}</b>` +
       (region ? ` · ${T("ed_region")} <b>${fmtMs(region[1] - region[0])}</b>` : "") +
@@ -1969,6 +1997,7 @@ async function openEditor(existing, fresh) {
   }
   function zoomAt(t, factor) { const d = Math.max(MIN_VIEW, Math.min(DUR, view.d * factor)); setView(t - (t - view.a) / view.d * d, d); }
   wrap.addEventListener("wheel", e => {
+    if (!adv()) return;
     e.preventDefault();
     const t = tOfX(e.clientX - wrap.getBoundingClientRect().left);
     if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) setView(view.a + Math.sign(e.deltaX || e.deltaY) * view.d * 0.15, view.d);
@@ -2006,7 +2035,7 @@ async function openEditor(existing, fresh) {
       // testina spostata mentre suona: riparte da lì
       if (pv.src && performance.now() - lastSeek > 60) { lastSeek = performance.now(); play(cursor); }
     } else {
-      if (drag.kind === "press" && Math.abs(x - drag.x0) < 4) return;
+      if (drag.kind === "press" && (Math.abs(x - drag.x0) < 4 || !adv())) return;
       drag.kind = "region";
       region = [Math.min(drag.t0, t), Math.max(drag.t0, t)];
       draw();
@@ -2017,7 +2046,7 @@ async function openEditor(existing, fresh) {
     if (!drag) return;
     if (drag.kind === "press") {
       // clic su una sezione tagliata la ripristina, altrimenti sposta la testina
-      const cut = ed.cuts.findIndex(([a, c]) => drag.t0 >= a && drag.t0 <= c);
+      const cut = adv() ? ed.cuts.findIndex(([a, c]) => drag.t0 >= a && drag.t0 <= c) : -1;
       if (cut >= 0) { beginEdit(); ed.cuts.splice(cut, 1); endEdit(); toast(T("ed_restored")); changed(); }
       else { region = null; cursor = drag.t0; if (pv.src) play(cursor); }
     }
@@ -2202,8 +2231,8 @@ async function openEditor(existing, fresh) {
     const typing = (el.tagName === "INPUT" && !["range", "checkbox"].includes(el.type)) || el.tagName === "TEXTAREA";
     if (typing) return;
     if (e.key === " ") { e.preventDefault(); togglePlay(); }
-    else if ((e.key === "Delete" || e.key === "Backspace") && region) { e.preventDefault(); cutRegion(); }
-    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); doUndo(); }
+    else if ((e.key === "Delete" || e.key === "Backspace") && region && adv()) { e.preventDefault(); cutRegion(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && adv()) { e.preventDefault(); doUndo(); }
   };
   addEventListener("resize", onResize);
   addEventListener("keydown", onKey);
@@ -2842,7 +2871,7 @@ function syncAutostart() {
   renderSettings();
   renderBoard();
   showPage("home");
-  NATIVE.log("avvio", { versione: "0.1.0", suoni: sounds.length, scorciatoie: S.hkMode });
+  NATIVE.log("avvio", { versione: "1.0.0", suoni: sounds.length, scorciatoie: S.hkMode });
   if (NATIVE.app) setTimeout(async () => NATIVE.log("tasti globali:", await NATIVE.invoke("keys_status")), 1500);
   await syncVmicDefault();
   if (NATIVE.app) audio(); // nell'app il microfono va subito all'uscita virtuale, senza aspettare un clic

@@ -5,7 +5,7 @@
 A lightweight soundboard for Windows: send your sounds into the microphone of Discord, OBS and games,
 with noise reduction, keyboard shortcuts and an editor to cut and shape your sounds.
 
-> **Status: test version 0.1.0.** The Windows installer is on the project's **Releases** page
+> **Version 1.0.0.** The Windows installer is on the project's **Releases** page
 > (notes in [RELEASE_NOTES.md](RELEASE_NOTES.md), in Italian). To send your voice and sounds to Discord you need
 > the free [VB-CABLE](https://vb-audio.com/Cable/): the installer can download and install it for you and renames it to "VibeS Board Mic".
 
@@ -28,7 +28,9 @@ with noise reduction, keyboard shortcuts and an editor to cut and shape your sou
 ## Sound editor
 ![The sound editor with a cut, a part at 250%, a loop region and effects on](assets/editor.jpg)
 
-It opens when you add a sound or with *Trim audio*. Preview plays only in your headphones, never in the virtual microphone,
+It opens when you add a sound or with *Trim audio*. A switch in the top right picks the mode:
+**Easy** (just the part from A to B with the two handles, plus preview, silence trimming and reset) or **Advanced**, with every tool below.
+The choice is remembered. Preview plays only in your headphones, never in the virtual microphone,
 and already includes every change.
 - **Zoomable waveform** (mouse wheel, Shift+wheel to scroll) and a **playhead** you can move even while playing.
 - **Start and end** with the handles, automatic **silence trimming**.
@@ -74,7 +76,7 @@ Then open `http://localhost:8790`. With GitHub Pages enabled it also runs online
 | `assets/` | images for the page, the README and the app icon |
 
 ## Technical choices
-| Topic | In 0.1.0 | Later |
+| Topic | In 1.0 | Later |
 |---|---|---|
 | Technology | **Tauri 2** (Rust + Windows WebView2): installer of a few MB, fast startup; the interface is the same as the testbench | — |
 | Audio | Web Audio inside WebView2, output chosen with `setSinkId` (virtual cable) and a second output for headphones; limiter on the voice only | Rust engine (WASAPI with `cpal`) for even lower latency |
