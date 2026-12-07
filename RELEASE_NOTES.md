@@ -1,3 +1,31 @@
+# VibeS Board 1.0.1
+
+Aggiornamento correttivo della 1.0.0. Per installarlo scarica **`VibeS.Board_1.0.1_x64-setup.exe`** qui sotto
+e aprilo: suoni e impostazioni restano. Dalla prossima versione basterà **Impostazioni › Aggiornamenti › Aggiorna ora**.
+
+## Novità
+- **Aggiornamenti dall'app**: in *Impostazioni › Aggiornamenti* l'app controlla l'ultima versione stabile del progetto
+  su GitHub. **Aggiorna ora** la scarica, ne controlla l'impronta (SHA-256) e la installa da sola, senza la procedura
+  guidata: l'app si chiude e si riapre aggiornata. Con *Scarica gli aggiornamenti all'avvio* (attiva di base) la nuova
+  versione viene scaricata in silenzio all'apertura; un pallino sull'icona delle impostazioni avvisa che è pronta.
+- **Riduzione del rumore migliore**: il livello *Forte*, ora predefinito, usa **RNNoise**, un filtro a banda piena che
+  lascia la voce naturale, con un filtro che toglie i rimbombi. *Massimo* usa ancora GTCRN, ma la "porta" che abbassa il
+  microfono nelle pause ora si apre e si chiude dolcemente e non taglia più l'inizio e la fine delle parole.
+  Chi aveva *Massimo* passa a *Forte*; si può sempre rimetterlo in *Impostazioni › Audio*.
+
+## Correzioni
+- **Con un gioco aperto i suoni non arrivavano al microfono** (e a volte nemmeno in cuffia): in modalità esclusiva il
+  ritmo dell'audio era dato da un timer che Windows rallenta quando l'app è coperta da un gioco a schermo intero.
+  Ora lo dà la scheda audio delle cuffie, e l'app non viene più messa in secondo piano quando è coperta o ridotta.
+- **Scorciatoie che non partivano** (con l'app in primo piano o in alcuni giochi): a volte Ctrl risultava "non premuto"
+  e la combinazione non veniva riconosciuta. Ora i tasti premuti si controllano solo quando Windows li conferma,
+  e un Ctrl/Shift/Alt di cui si è persa la pressione viene recuperato.
+- **«VB-CABLE does not seem to be installed»** alla fine dell'installazione anche se tutto funzionava: la configurazione
+  automatica si chiudeva con un errore di memoria (-1073740940) dopo aver rinominato il microfono. Corretto; e se il
+  programma di configurazione si chiude in modo inatteso, l'installer guarda com'è davvero VB-CABLE prima di avvisare.
+
+---
+
 # VibeS Board 1.0.0
 
 La prima versione stabile di VibeS Board per Windows.

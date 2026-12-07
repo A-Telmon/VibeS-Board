@@ -1,6 +1,6 @@
 [package]
 name = "vibes-board"
-version = "1.0.0"
+version = "1.0.1"
 description = "VibeS Board - soundboard leggera per Windows"
 authors = ["Toleman"]
 edition = "2021"
@@ -13,6 +13,7 @@ tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.11"
 ureq = { version = "2", features = ["native-certs"] }
 winreg = "0.55"
 tungstenite = { version = "0.26", default-features = false, features = ["handshake"] } # mix verso il cavo (cableout.rs)

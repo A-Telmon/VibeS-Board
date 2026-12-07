@@ -84,6 +84,12 @@ svg { display: block; }
 .nav-btn:hover { background: var(--hover); }
 .nav-btn.active { background: var(--selected); color: var(--pink); }
 .nav-btn.active svg { filter: drop-shadow(0 0 6px var(--pink)); }
+/* pallino: c'è un aggiornamento */
+.nav-btn.has-dot::before {
+  content: ""; position: absolute; top: 8px; right: 8px;
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--pink); box-shadow: 0 0 0 2px var(--bg, #140a24), 0 0 8px var(--pink);
+}
 #powerBtn { color: var(--muted); }
 #powerBtn:hover { color: var(--danger); }
 /* tooltip a destra */

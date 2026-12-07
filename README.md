@@ -5,7 +5,7 @@
 Soundboard leggera per Windows: manda i tuoi suoni nel microfono di Discord, OBS e dei giochi,
 con riduzione del rumore, scorciatoie da tastiera e un editor per montare i suoni.
 
-> **Versione 1.0.0.** L'installer per Windows è nella pagina **Releases** del progetto
+> **Versione 1.0.1.** L'installer per Windows è nella pagina **Releases** del progetto
 > (note in [RELEASE_NOTES.md](RELEASE_NOTES.md)). Per mandare voce e suoni su Discord serve
 > [VB-CABLE](https://vb-audio.com/Cable/), gratuito: l'installer lo scarica e lo installa per te (se vuoi) e lo rinomina in «VibeS Board Mic».
 
@@ -72,7 +72,7 @@ Poi apri `http://localhost:8790`. Con GitHub Pages attivo si prova anche online 
 | Percorso | Contenuto |
 |---|---|
 | `prototipo/` | l'interfaccia, usata sia dall'app sia dal banco di prova: `index.html`, `style.css`, `app.js`, `native.js` (ponte con Windows) |
-| `prototipo/vendor/noise/` | filtro di riduzione del rumore (GTCRN e noise gate, in WebAssembly) |
+| `prototipo/vendor/noise/` | filtri di riduzione del rumore (RNNoise e GTCRN, in WebAssembly) |
 | `src-tauri/` | l'app per Windows in Rust: tasti globali, area di notifica, avvio con Windows, download da YouTube, VB-CABLE e microfono predefinito |
 | `index.html` | pagina web del progetto (per GitHub Pages) |
 | `assets/` | immagini per la pagina, il README e l'icona dell'app |
@@ -82,7 +82,7 @@ Poi apri `http://localhost:8790`. Con GitHub Pages attivo si prova anche online 
 |---|---|---|
 | Tecnologia | **Tauri 2** (Rust + WebView2 di Windows): installer di pochi MB, avvio rapido; l'interfaccia è la stessa del banco di prova | — |
 | Audio | Web Audio dentro WebView2 per il mix; verso il cavo l'app scrive in **modalità esclusiva WASAPI** (il mix arriva da un AudioWorklet tramite un worker e un WebSocket locale), così l'audio non passa dal mixer di Windows e Discord non lo registra nella stream. Se Windows non la concede si usa `setSinkId`. Seconda uscita per le cuffie; limitatore solo sulla voce | motore in Rust (WASAPI con `cpal`) per latenza ancora più bassa |
-| Riduzione rumore | rete neurale **GTCRN** (WebAssembly) più noise gate, due livelli: *Forte* e *Massimo* | — |
+| Riduzione rumore | due livelli: *Forte* con **RNNoise** (banda piena, voce naturale) e *Massimo* con **GTCRN** più una porta morbida (`voice-gate.js`) | — |
 | Montaggio | rendering con `OfflineAudioContext`; cambio di tono a velocità invariata con WSOLA; eco, riverbero (convoluzione), filtri e distorsione di Web Audio | — |
 | Formato interno | **WAV PCM 48 kHz 16 bit**: parte all'istante, è il formato di Discord e Windows | — |
 | Formati accettati | MP3, WAV, OGG, FLAC, M4A/AAC, OPUS, convertiti in WAV al caricamento | — |

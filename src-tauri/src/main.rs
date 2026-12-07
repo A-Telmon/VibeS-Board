@@ -8,6 +8,7 @@ mod cableout;
 mod cablesetup;
 mod defmic;
 mod keys;
+mod updater;
 mod youtube;
 
 use tauri::menu::{Menu, MenuItem};
@@ -184,6 +185,10 @@ fn main() {
     if let Some(code) = cablesetup::handle_cli() {
         std::process::exit(code);
     }
+    // aggiornamento dall'app: aspetta che quella aperta si chiuda, poi avvia l'installer
+    if let Some(code) = updater::handle_cli(already_running) {
+        std::process::exit(code);
+    }
     // --quit (usato dall'installer prima di aggiornare): chiude quella aperta, altrimenti non fa niente
     if std::env::args().any(|a| a == "--quit") && !already_running() {
         std::process::exit(0);
@@ -262,7 +267,10 @@ fn main() {
             cableout::cable_out_stop,
             cableout::cable_out_status,
             defmic::vmic_default,
-            defmic::set_default_output
+            defmic::set_default_output,
+            updater::update_check,
+            updater::update_download,
+            updater::update_install
         ])
         .build(tauri::generate_context!())
         .expect("errore all'avvio di VibeS Board")

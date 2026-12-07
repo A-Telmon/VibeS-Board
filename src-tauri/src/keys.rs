@@ -24,8 +24,10 @@ struct KeyEvent {
     ext: bool,
     down: bool,
     // tasti davvero premuti adesso (codici virtuali): se un rilascio si è perso, per esempio
-    // mentre era in primo piano una finestra da amministratore, l'interfaccia lo scopre da qui
-    held: Vec<u32>,
+    // mentre era in primo piano una finestra da amministratore, l'interfaccia lo scopre da qui.
+    // None se Windows non conferma nemmeno il tasto appena premuto: allora l'elenco non è affidabile
+    // (succede con alcuni giochi) e l'interfaccia non lo usa
+    held: Option<Vec<u32>>,
 }
 
 /// Tasti fisicamente premuti in questo momento.
@@ -63,7 +65,7 @@ unsafe extern "system" fn hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRE
                     sc: k.scanCode,
                     ext: k.flags.0 & LLKHF_EXTENDED.0 != 0,
                     down,
-                    held: Vec::new(),
+                    held: None,
                 });
             }
         }
@@ -79,7 +81,16 @@ pub fn start(app: AppHandle) {
     std::thread::spawn(move || {
         for mut ev in rx {
             if ev.down {
-                ev.held = pressed_now();
+                // lo stato dei tasti si aggiorna un attimo dopo l'hook: si aspetta che mostri il tasto appena premuto
+                let mut snap = pressed_now();
+                for _ in 0..4 {
+                    if snap.contains(&ev.vk) {
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(2));
+                    snap = pressed_now();
+                }
+                ev.held = snap.contains(&ev.vk).then_some(snap);
             }
             let _ = app.emit("vibes-key", ev);
         }

@@ -12,13 +12,12 @@ use windows::Win32::Media::Audio::{
 };
 use windows::Win32::System::Com::StructuredStorage::{PropVariantToStringAlloc, PROPVARIANT};
 use windows::Win32::System::Com::{
-    CoCreateInstance, CoInitializeEx, CoTaskMemFree, CLSCTX_ALL, COINIT_MULTITHREADED, STGM_READ, STGM_WRITE,
+    CoCreateInstance, CoInitializeEx, CoTaskMemAlloc, CoTaskMemFree, CLSCTX_ALL, COINIT_MULTITHREADED, STGM_READ, STGM_WRITE,
 };
 use windows::Win32::System::Variant::VT_LPWSTR;
 
 pub(crate) const CABLE_IFACE: &str = "VB-Audio Virtual Cable";
 pub const MIC_NAME: &str = "VibeS Board Mic";
-pub const OUT_NAME: &str = "VibeS Board Interno";
 const MIC_ORIG: &str = "CABLE Output";
 const OUT_ORIG: &str = "CABLE Input";
 
@@ -27,7 +26,7 @@ pub struct CableStatus {
     pub(crate) installed: bool,
     mic: String,
     out: String,
-    renamed: bool,
+    pub(crate) renamed: bool,
 }
 
 fn wide(s: &str) -> Vec<u16> {
@@ -90,14 +89,22 @@ pub fn status() -> Result<CableStatus, String> {
 
 unsafe fn set_name(dev: &IMMDevice, name: &str) -> windows::core::Result<()> {
     let store = dev.OpenPropertyStore(STGM_WRITE)?;
-    let mut text = wide(name);
+    // Il testo va allocato con CoTaskMemAlloc: PROPVARIANT, quando esce di scena, chiama
+    // PropVariantClear, che lo libera con CoTaskMemFree. (Prima puntava a un Vec di Rust, che
+    // veniva così liberato due volte: il programma si chiudeva con "heap corruption", 0xC0000374,
+    // e l'installer diceva che VB-CABLE non era installato anche se funzionava.)
+    let text = wide(name);
+    let p = CoTaskMemAlloc(text.len() * 2) as *mut u16;
+    if p.is_null() {
+        return Err(windows::Win32::Foundation::E_OUTOFMEMORY.into());
+    }
+    std::ptr::copy_nonoverlapping(text.as_ptr(), p, text.len());
     let mut v = PROPVARIANT::default();
     {
         let inner = &mut *v.Anonymous.Anonymous;
         inner.vt = VT_LPWSTR;
-        inner.Anonymous.pwszVal = PWSTR(text.as_mut_ptr());
+        inner.Anonymous.pwszVal = PWSTR(p);
     }
-    // il testo resta di proprietà di `text`: niente PropVariantClear
     let r = store.SetValue(&PKEY_Device_DeviceDesc, &v);
     if r.is_ok() {
         store.Commit()?;
@@ -112,9 +119,12 @@ pub fn rename(restore: bool) -> Result<(), String> {
         let (Some(mic), Some(out)) = (find(&en, eCapture), find(&en, eRender)) else {
             return Err("VB-CABLE non trovato".into());
         };
-        let (m, o) = if restore { (MIC_ORIG, OUT_ORIG) } else { (MIC_NAME, OUT_NAME) };
-        set_name(&mic, m).map_err(|e| e.to_string())?;
-        set_name(&out, o).map_err(|e| e.to_string())?;
+        // l'uscita resta «CABLE Input» (è il nome che l'app e le guide usano): si rinomina solo il microfono;
+        // ripristinando si rimettono entrambi i nomi originali
+        set_name(&mic, if restore { MIC_ORIG } else { MIC_NAME }).map_err(|e| e.to_string())?;
+        if restore && read_str(&out, &PKEY_Device_DeviceDesc) != OUT_ORIG {
+            set_name(&out, OUT_ORIG).map_err(|e| e.to_string())?;
+        }
         Ok(())
     }
 }

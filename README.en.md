@@ -5,7 +5,7 @@
 A lightweight soundboard for Windows: send your sounds into the microphone of Discord, OBS and games,
 with noise reduction, keyboard shortcuts and an editor to cut and shape your sounds.
 
-> **Version 1.0.0.** The Windows installer is on the project's **Releases** page
+> **Version 1.0.1.** The Windows installer is on the project's **Releases** page
 > (notes in [RELEASE_NOTES.md](RELEASE_NOTES.md), in Italian). To send your voice and sounds to Discord you need
 > the free [VB-CABLE](https://vb-audio.com/Cable/): the installer can download and install it for you and renames it to "VibeS Board Mic".
 
@@ -72,7 +72,7 @@ Then open `http://localhost:8790`. With GitHub Pages enabled it also runs online
 | Path | Contents |
 |---|---|
 | `prototipo/` | the interface, used by both the app and the testbench: `index.html`, `style.css`, `app.js`, `native.js` (bridge to Windows) |
-| `prototipo/vendor/noise/` | noise reduction filter (GTCRN and noise gate, in WebAssembly) |
+| `prototipo/vendor/noise/` | noise reduction filters (RNNoise and GTCRN, in WebAssembly) |
 | `src-tauri/` | the Windows app in Rust: global keys, tray icon, start with Windows, YouTube download, VB-CABLE and default microphone |
 | `index.html` | project web page (for GitHub Pages) |
 | `assets/` | images for the page, the README and the app icon |
@@ -82,7 +82,7 @@ Then open `http://localhost:8790`. With GitHub Pages enabled it also runs online
 |---|---|---|
 | Technology | **Tauri 2** (Rust + Windows WebView2): installer of a few MB, fast startup; the interface is the same as the testbench | — |
 | Audio | Web Audio inside WebView2 for the mix; the app writes to the cable in **WASAPI exclusive mode** (the mix comes from an AudioWorklet through a worker and a local WebSocket), so the audio skips the Windows mixer and Discord doesn't record it in the stream. If Windows doesn't allow it, `setSinkId` is used. Second output for headphones; limiter on the voice only | Rust engine (WASAPI with `cpal`) for even lower latency |
-| Noise reduction | **GTCRN** neural network (WebAssembly) plus a noise gate, two levels: *Strong* and *Maximum* | — |
+| Noise reduction | two levels: *Strong* with **RNNoise** (full band, natural voice) and *Maximum* with **GTCRN** plus a soft gate (`voice-gate.js`) | — |
 | Editing | rendering with `OfflineAudioContext`; pitch shift at constant speed with WSOLA; echo, reverb (convolution), filters and distortion from Web Audio | — |
 | Internal format | **WAV PCM 48 kHz 16-bit**: starts instantly, it is the format of Discord and Windows | — |
 | Accepted formats | MP3, WAV, OGG, FLAC, M4A/AAC, OPUS, converted to WAV on import | — |

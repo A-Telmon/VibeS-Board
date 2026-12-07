@@ -81,8 +81,8 @@ const STRINGS = { // chiave: [italiano, inglese]
   noise_enable: ["Attiva riduzione del rumore", "Enable noise reduction"],
   noise_enable_sub: ["Puoi attivarla anche dal pulsante nella Home.", "You can also toggle it from the Home."],
   nr_mode: ["Livello", "Level"],
-  nr_mode_sub: ["Entrambi usano un filtro a rete neurale per la voce. «Massimo» chiude anche il microfono quando non parli: spariscono i click di tastiera e mouse tra una frase e l'altra.",
-                "Both use a neural voice filter. «Maximum» also closes the mic when you're not talking: keyboard and mouse clicks between sentences disappear."],
+  nr_mode_sub: ["«Forte» toglie il rumore di fondo e lascia la voce naturale (consigliato). «Massimo» usa un filtro più deciso e abbassa il microfono quando non parli: spariscono anche i click di tastiera e mouse tra una frase e l'altra, ma la voce può suonare meno naturale.",
+                "«Strong» removes background noise and keeps your voice natural (recommended). «Maximum» uses a harsher filter and lowers the mic when you're not talking: keyboard and mouse clicks between sentences disappear too, but your voice may sound less natural."],
   nr_strong: ["Forte", "Strong"], nr_max: ["Massimo", "Maximum"],
   mon_out: ["Cuffie o casse", "Headphones or speakers"],
   mon_out_sub: ["Dove senti i suoni. Mai il cavo virtuale, altrimenti non li sentiresti.",
@@ -255,6 +255,26 @@ const STRINGS = { // chiave: [italiano, inglese]
   sp_autosave: ["Le modifiche si salvano da sole.", "Changes are saved automatically."],
   m_move: ["Sposta", "Move"], m_dup: ["Duplica", "Duplicate"], t_dup: ["Suono duplicato", "Sound duplicated"], dup_suffix: ["copia", "copy"],
   build: ["Versione {v} · build del {d}", "Version {v} · built {d}"],
+  upd: ["Aggiornamenti", "Updates"],
+  upd_sub: ["Nuove versioni stabili di VibeS Board, prese dalla pagina ufficiale del progetto su GitHub.",
+            "New stable versions of VibeS Board, from the project's official GitHub page."],
+  upd_auto: ["Scarica gli aggiornamenti all'avvio", "Download updates at startup"],
+  upd_auto_sub: ["All'apertura l'app controlla se c'è una versione nuova e la scarica in silenzio. Si installa solo quando premi «Aggiorna ora».",
+                 "When it opens, the app checks for a new version and downloads it quietly. It's installed only when you press «Update now»."],
+  upd_state: ["Versione", "Version"],
+  upd_latest: ["Hai l'ultima versione ({v}).", "You have the latest version ({v})."],
+  upd_unknown: ["Versione {v}. Premi «Cerca aggiornamenti» per controllare.", "Version {v}. Press «Check for updates» to look."],
+  upd_avail: ["È disponibile la versione {v} (hai la {c}).", "Version {v} is available (you have {c})."],
+  upd_ready: ["La versione {v} è pronta da installare (hai la {c}).", "Version {v} is ready to install (you have {c})."],
+  upd_dl: ["Scarico la versione {v}… {p}%", "Downloading version {v}… {p}%"],
+  upd_checking: ["Controllo…", "Checking…"],
+  upd_err: ["Controllo non riuscito: {e}", "Check failed: {e}"],
+  upd_check: ["Cerca aggiornamenti", "Check for updates"],
+  upd_now: ["Aggiorna ora", "Update now"],
+  upd_notes: ["Novità", "What's new"],
+  t_upd_installing: ["Installo l'aggiornamento: VibeS Board si chiude e si riapre da sola tra qualche secondo.",
+                     "Installing the update: VibeS Board closes and reopens by itself in a few seconds."],
+  t_upd_fail: ["Aggiornamento non riuscito: {e}", "Update failed: {e}"],
   move_bar: ["Sposta «{n}»", "Move «{n}»"],
   move_hint: ["Clicca uno spazio tra due suoni (anche prima del primo). Puoi cambiare pagina con le frecce in basso.",
               "Click a gap between two sounds (even before the first). Use the arrows below to change page."],
@@ -318,16 +338,22 @@ const I = {
 const LAYOUTS = ["3x3", "4x2", "4x3", "5x3"];
 const DEFAULTS = { edAdvanced: false, exclusive: true,
   theme: "dark", language: "it", layout: "3x3", input: "default",
-  noise: true, nrMode: "max", monitor: true, monOut: "auto", vmicDefault: false, micVol: 100, sfxVol: 80,
-  autostart: true, minimized: true,
+  noise: true, nrMode: "strong", monitor: true, monOut: "auto", vmicDefault: false, micVol: 100, sfxVol: 80,
+  autostart: true, minimized: true, updAuto: true,
   hkMode: "page",     // "page" = tasto di attivazione per pagina (predefinita) · "unique" = una combinazione per suono
   activators: {},     // indice pagina -> codice tasto, oppure "none"
 
-  v: 2,
+  v: 3,
 };
 const S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem("vibes.settings") || "{}") };
 if (!LAYOUTS.includes(S.layout)) S.layout = DEFAULTS.layout;
-if ((S.v || 1) < 2) { S.hkMode = "page"; S.v = 2; } // la modalità per pagina è diventata quella predefinita
+// impostazioni salvate da versioni precedenti
+function migrate() {
+  if ((S.v || 1) < 2) { S.hkMode = "page"; S.v = 2; } // la modalità per pagina è diventata quella predefinita
+  // 1.0.1: «Forte» (RNNoise) è il nuovo livello consigliato; il vecchio «Massimo» rovinava la voce
+  if (S.v < 3) { if (S.nrMode === "max") S.nrMode = "strong"; S.v = 3; }
+}
+migrate();
 if (!["unique", "page"].includes(S.hkMode)) S.hkMode = "page";
 // identificativo anonimo richiesto da Klipy (nessun dato personale)
 if (!S.customerId) S.customerId = crypto.randomUUID();
@@ -476,12 +502,20 @@ addEventListener("blur", () => { if (!NATIVE.app) held.clear(); });
 // app: tasti globali, anche con VibeS Board in secondo piano o nell'area di notifica
 let keysSeen = false;
 const heldVk = new Map(); // tasto → codice virtuale, per confrontarlo con quelli davvero premuti
+const MOD_VK = new Map([[0xA0, "ShiftLeft"], [0xA1, "ShiftRight"], [0xA2, "ControlLeft"], [0xA3, "ControlRight"],
+  [0xA4, "AltLeft"], [0xA5, "AltRight"], [0x5B, "MetaLeft"], [0x5C, "MetaRight"]]);
 NATIVE.onKey((code, down, ev) => {
   if (!keysSeen) { keysSeen = true; NATIVE.log("tasti globali attivi, primo tasto:", code); }
   if (!down) { held.delete(code); heldVk.delete(code); return; }
   // un rilascio perso (es. tasto lasciato mentre era attiva una finestra da amministratore)
   // lascerebbe il tasto "premuto" per sempre e nessuna combinazione funzionerebbe più
-  if (Array.isArray(ev?.held)) for (const [c, vk] of heldVk) if (c !== code && !ev.held.includes(vk)) { held.delete(c); heldVk.delete(c); }
+  // (ev.held arriva solo quando Windows ha confermato anche il tasto appena premuto: se no non è affidabile)
+  if (Array.isArray(ev?.held)) {
+    for (const [c, vk] of heldVk) if (c !== code && !ev.held.includes(vk)) { held.delete(c); heldVk.delete(c); }
+    // e al contrario: un modificatore premuto la cui pressione non è arrivata (es. mentre il gioco
+    // si prendeva il controllo della tastiera) viene recuperato, così Ctrl + tasto funziona lo stesso
+    for (const [vk, c] of MOD_VK) if (ev.held.includes(vk) && !held.has(c) && !(c === "ControlLeft" && ev.held.includes(0xA5))) { held.add(c); heldVk.set(c, vk); }
+  }
   const repeat = held.has(code);
   held.add(code); heldVk.set(code, ev?.vk);
   if (repeat || recording || MODS.has(code)) return;
@@ -533,23 +567,38 @@ let micAn = null; // analizzatore della voce in uscita
 let micGain, micSrc, micStream, monAc, monDest, monSink = null, sinkNow = "", micKey = "";
 let mixBus = null; // voce + suoni: va all'uscita del contesto e, in modalità esclusiva, al cavo tramite l'app
 // riduzione del rumore: GTCRN (rete neurale per la voce) + noise gate, in vendor/noise
-let micFilter = null, nrLoad = null;
-function loadNoise() {
-  nrLoad ??= (async () => {
+// Riduzione del rumore: «Forte» = RNNoise (banda piena, voce naturale) · «Massimo» = GTCRN + porta morbida
+let micFilter = null;
+const nrLoad = {};
+const nrKind = () => (S.nrMode === "max" ? "max" : "strong");
+function loadNoise(kind = nrKind()) {
+  nrLoad[kind] ??= (async () => {
     const lib = await import("./vendor/noise/index.js");
-    const wasm = await lib.loadGtcrn({ url: "vendor/noise/gtcrn.wasm" });
-    await ac.audioWorklet.addModule("vendor/noise/gtcrn/workletProcessor.js");
-    await ac.audioWorklet.addModule("vendor/noise/noiseGate/workletProcessor.js");
+    if (kind === "max") {
+      const wasm = await lib.loadGtcrn({ url: "vendor/noise/gtcrn.wasm" });
+      await ac.audioWorklet.addModule("vendor/noise/gtcrn/workletProcessor.js");
+      await ac.audioWorklet.addModule("voice-gate.js");
+      return { lib, wasm };
+    }
+    const wasm = await lib.loadRnnoise({ url: "vendor/noise/rnnoise.wasm", simdUrl: "vendor/noise/rnnoise_simd.wasm" });
+    await ac.audioWorklet.addModule("vendor/noise/rnnoise/workletProcessor.js");
     return { lib, wasm };
   })();
-  return nrLoad;
+  nrLoad[kind].catch(() => delete nrLoad[kind]);
+  return nrLoad[kind];
 }
-// microfono → [GTCRN → gate] → micGain; restituisce i nodi da scollegare
+// microfono → passa-alto 80 Hz → filtro [→ porta] → micGain; restituisce i nodi da scollegare
 async function buildFilter(src) {
-  const { lib, wasm } = await loadNoise();
-  const nodes = [new lib.GtcrnWorkletNode(ac, { wasmBinary: wasm, maxChannels: 1 })];
-  // il gate si apre sopra -45 dB e si chiude sotto -55 dB dopo 250 ms: le pause restano mute
-  if (S.nrMode === "max") nodes.push(new lib.NoiseGateWorkletNode(ac, { openThreshold: -45, closeThreshold: -55, holdMs: 250, maxChannels: 1 }));
+  const kind = nrKind();
+  const { lib, wasm } = await loadNoise(kind);
+  // il passa-alto toglie rimbombi e vibrazioni della scrivania, che la voce non ha
+  const hp = ac.createBiquadFilter();
+  hp.type = "highpass"; hp.frequency.value = 80; hp.Q.value = 0.7;
+  const nodes = [hp, kind === "max"
+    ? new lib.GtcrnWorkletNode(ac, { wasmBinary: wasm, maxChannels: 1 })
+    : new lib.RnnoiseWorkletNode(ac, { wasmBinary: wasm, maxChannels: 1 })];
+  // la porta abbassa il microfono nelle pause, con aperture e chiusure dolci (voice-gate.js)
+  if (kind === "max") nodes.push(new AudioWorkletNode(ac, "vibes-voice-gate"));
   let prev = src;
   for (const n of nodes) { prev.connect(n); prev = n; }
   prev.connect(micGain);
@@ -641,36 +690,63 @@ async function setSink(sink) {
   catch (e) { console.warn("uscita audio", e); NATIVE.log("uscita audio non impostata:", String(e)); return false; }
 }
 
+// voce + suoni vanno all'uscita del contesto (il cavo) solo senza modalità esclusiva
+let mixOut = true;
+function mixToOutput(on) {
+  if (on === mixOut) return;
+  mixOut = on;
+  if (on) mixBus.connect(ac.destination);
+  else try { mixBus.disconnect(ac.destination); } catch { /* già scollegato */ }
+}
+let monDirect = null; // in modalità esclusiva le cuffie sono l'uscita del contesto stesso
+
 async function applyRouting() {
   if (!ac) return;
   const v = virtualOut();
+  const mo = monitorOut();
+  const wantMon = !!v && S.monitor;
   const wantX = !!v && NATIVE.app && S.exclusive && !cableXBlocked && !/Voicemeeter/i.test(v.label);
-  if (wantX && !cableX) {
-    // prima il contesto lascia il cavo, poi l'app lo prende in esclusiva
-    if (!(await setSink({ type: "none" })) || !(await startExclusive())) await setSink(v.id);
-  } else if (!wantX) {
+  if (wantX) {
+    // In modalità esclusiva il contesto suona nelle cuffie (solo i suoni da ascoltare, o silenzio):
+    // così il ritmo dell'audio lo dà un dispositivo vero, anche con un gioco a schermo intero.
+    // Senza cuffie né casse vere si usa un'uscita "muta".
+    const xSink = mo && !(mo.id === "" && isVirtualOut(mo.label || "")) ? mo.id : { type: "none" };
+    if (!cableX) {
+      mixToOutput(false); // prima la voce smette di andare all'uscita, poi l'uscita diventa le cuffie
+      if (!(await setSink(xSink)) || !(await startExclusive())) { await setSink(v.id); mixToOutput(true); }
+    } else await setSink(xSink);
+  } else {
     stopExclusive();
+    if (monDirect) { try { sfxGain.disconnect(monDirect); } catch { /* già scollegato */ } monDirect.disconnect(); monDirect = null; }
     await setSink(v ? v.id : "");
+    mixToOutput(true);
   }
   if (ac.state === "suspended") ac.resume();
-  const wantMon = !!v && S.monitor;
-  if (wantMon && !monAc) {
+  const direct = wantMon && !!cableX;
+  if (direct && !monDirect) {
+    monDirect = ac.createGain();
+    sfxGain.connect(monDirect);
+    monDirect.connect(ac.destination);
+  } else if (!direct && monDirect) {
+    try { sfxGain.disconnect(monDirect); } catch { /* già scollegato */ }
+    monDirect.disconnect(); monDirect = null;
+  }
+  if (wantMon && !direct && !monAc) {
     monAc = new AudioContext({ sampleRate: 48000, latencyHint: "interactive" });
     monDest = ac.createMediaStreamDestination();
     sfxGain.connect(monDest);
     monAc.createMediaStreamSource(monDest.stream).connect(monAc.destination);
     monSink = null;
-  } else if (!wantMon && monAc) {
+  } else if ((!wantMon || direct) && monAc) {
     try { sfxGain.disconnect(monDest); } catch { /* già scollegato */ }
     monAc.close(); monAc = monDest = null;
   }
-  const mo = wantMon ? monitorOut() : null;
   if (monAc && mo && mo.id !== monSink && monAc.setSinkId) {
     try { await monAc.setSinkId(mo.id); monSink = mo.id; } catch (e) { NATIVE.log("uscita cuffie non impostata:", e); }
   }
   if (monAc?.state === "suspended") monAc.resume();
   await startMic(!!v);
-  NATIVE.log("audio:", { uscita: v ? v.label : "predefinita (nessun cavo)", cuffie: wantMon ? mo.label : false,
+  NATIVE.log("audio:", { uscita: v ? v.label : "predefinita (nessun cavo)", cuffie: wantMon ? mo.label + (direct ? " (stesso contesto)" : "") : false,
     predefinita_windows: winDefaultOut, mic: !!micStream, rumore: S.noise ? (micFilter ? S.nrMode : "base") : false, stato: ac.state,
     esclusiva: cableX ? cableX.format : (S.exclusive ? cableXFail || false : "spenta") });
   renderHeader();
@@ -687,7 +763,7 @@ async function startMic(on) {
   }
   if (on) {
     let advanced = S.noise;
-    if (advanced) try { await loadNoise(); } catch (e) { advanced = false; nrLoad = null; NATIVE.log("filtro GTCRN non caricato:", e); toast(T("t_nr_fallback")); }
+    if (advanced) try { await loadNoise(); } catch (e) { advanced = false; NATIVE.log("filtro antirumore non caricato:", e); toast(T("t_nr_fallback")); }
     try {
       micStream = await navigator.mediaDevices.getUserMedia({ audio: {
         deviceId: dev ? { exact: dev } : undefined, channelCount: 1,
@@ -2836,6 +2912,11 @@ function renderSettings() {
     card(T("startup"), T("startup_sub"),
       row(T("autostart"), T("autostart_sub"), toggle("autostart")) +
       row(T("minimized"), T("minimized_sub"), toggle("minimized"))),
+    (NATIVE.app ? card(T("upd"), T("upd_sub"),
+      row(T("upd_state"), updText(), updBusy ? `<button class="btn secondary" disabled>${I.refresh}${T(upd?.newer ? "upd_now" : "upd_check")}</button>`
+        : upd?.newer ? `<button class="btn primary" data-a="upd-now">${I.download}${T("upd_now")}</button>`
+        : `<button class="btn secondary" data-a="upd-check">${I.refresh}${T("upd_check")}</button>`) +
+      row(T("upd_auto"), T("upd_auto_sub"), toggle("updAuto"))) : ""),
     card(T("info"), T("info_sub"), `<div class="info">
       <p>${NATIVE.app ? T("info1", { p: `<button class="path-link" data-a="open-data" title="${esc(T("open_folder"))}"><code>${esc(dataDir)}</code></button>` }) : T("info1_web")}</p>
       <p>${T("info2")}</p><p>${T("info3")}</p><p>${T(NATIVE.app ? "info4_app" : "info4")}</p>
@@ -2871,6 +2952,8 @@ $("#settingsBody").addEventListener("click", async e => {
     catch (err) { NATIVE.log("uscita predefinita non cambiata:", String(err)); NATIVE.openUrl("ms-settings:sound"); }
     await listMics(false); renderSettings(); applyRouting();
   }
+  if (e.target.closest('[data-a="upd-check"]')) await checkUpdate(false);
+  if (e.target.closest('[data-a="upd-now"]')) await updateNow();
   if (e.target.closest('[data-a="open-data"]')) NATIVE.invoke("open_data_dir").catch(e => NATIVE.log("cartella non aperta:", String(e)));
   if (e.target.closest('[data-a="vmic-restore"]')) await renameCable(true);
 });
@@ -2889,6 +2972,55 @@ $("#settingsBody").addEventListener("input", e => {
   if (k === "exclusive") { cableXBlocked = false; cableXFail = ""; applyRouting().then(() => renderSettings()); }
   if (["output", "input", "noise", "monitor", "monOut"].includes(k)) { audio(); applyRouting(); }
   if (k === "autostart" || k === "minimized") syncAutostart();
+  if (k === "updAuto" && S.updAuto) checkUpdate(true);
+});
+
+// ---------------------------------------------------------- aggiornamenti ---
+// (vedi src-tauri/src/updater.rs) · upd = ultima risposta: { current, latest, newer, ready, size, notes, page }
+let upd = null, updBusy = false, updErr = "", updPct = -1;
+function updText() {
+  const c = appBuild?.[0] || "";
+  if (updBusy && updPct >= 0) return T("upd_dl", { v: esc(upd?.latest || ""), p: updPct });
+  if (updBusy) return T("upd_checking");
+  if (updErr) return T("upd_err", { e: esc(updErr) });
+  if (!upd) return T("upd_unknown", { v: esc(c) });
+  if (!upd.newer) return T("upd_latest", { v: esc(upd.current) });
+  return T(upd.ready ? "upd_ready" : "upd_avail", { v: esc(upd.latest), c: esc(upd.current) });
+}
+// pallino sull'icona delle impostazioni quando c'è una versione nuova
+function updBadge() {
+  document.querySelector('.nav-btn[data-page="settings"]')?.classList.toggle("has-dot", !!upd?.newer);
+}
+async function runUpd(cmd) {
+  updBusy = true; updErr = ""; renderSettings();
+  try { upd = await NATIVE.invoke(cmd); return upd; }
+  catch (e) { updErr = String(e?.message || e); NATIVE.log("aggiornamento:", cmd, updErr); return null; }
+  finally { updBusy = false; updPct = -1; updBadge(); renderSettings(); }
+}
+// auto = all'avvio: controlla e, se c'è una versione nuova, la scarica senza disturbare
+async function checkUpdate(auto) {
+  if (!NATIVE.app || updBusy) return;
+  const r = await runUpd("update_check");
+  if (r?.newer) NATIVE.log("aggiornamento disponibile:", r.latest);
+  if (auto && r?.newer && !r.ready && S.updAuto) await runUpd("update_download");
+  if (auto) updErr = ""; // all'avvio un controllo fallito (es. niente rete) non si segnala
+  renderSettings();
+}
+async function updateNow() {
+  if (updBusy) return;
+  if (!upd?.ready) { const r = await runUpd("update_download"); if (!r?.ready) { if (updErr) toast(T("t_upd_fail", { e: updErr })); return; } }
+  // prima si salvano le impostazioni, poi l'app si chiude e l'installer la riapre aggiornata
+  save();
+  await db.setKv("settings", { ...S }).catch(() => {});
+  toast(T("t_upd_installing"));
+  NATIVE.log("installo l'aggiornamento", upd.latest);
+  await new Promise(r => setTimeout(r, 1200));
+  try { await NATIVE.invoke("update_install"); }
+  catch (e) { updErr = String(e?.message || e); toast(T("t_upd_fail", { e: updErr })); renderSettings(); }
+}
+NATIVE.listen("vibes-update-progress", ([done, total]) => {
+  const p = total ? Math.min(99, Math.floor(done / total * 100)) : 0;
+  if (p !== updPct) { updPct = p; renderSettings(); }
 });
 
 // ---------------------------------------------------------------- eventi ---
@@ -2940,7 +3072,7 @@ function syncAutostart() {
   if (NATIVE.app) appBuild = await NATIVE.invoke("app_build").catch(() => null);
   // copia sicura delle impostazioni: vince la più recente
   const kv = await db.getKv("settings").catch(() => null);
-  if (kv && (kv.savedAt || 0) > (S.savedAt || 0)) { Object.assign(S, kv); LANG = S.language; applyTheme(); localStorage.setItem("vibes.settings", JSON.stringify(S)); }
+  if (kv && (kv.savedAt || 0) > (S.savedAt || 0)) { Object.assign(S, kv); migrate(); LANG = S.language; applyTheme(); localStorage.setItem("vibes.settings", JSON.stringify(S)); }
   else if (!kv) save();
   await Promise.all([listMics(NATIVE.app), checkCable()]); // nell'app il permesso al microfono è già concesso
   syncAutostart();
@@ -2949,8 +3081,9 @@ function syncAutostart() {
   renderSettings();
   renderBoard();
   showPage("home");
-  NATIVE.log("avvio", { versione: "1.0.0", suoni: sounds.length, scorciatoie: S.hkMode });
+  NATIVE.log("avvio", { versione: appBuild?.[0] || "prova", suoni: sounds.length, scorciatoie: S.hkMode });
   if (NATIVE.app) setTimeout(async () => NATIVE.log("tasti globali:", await NATIVE.invoke("keys_status")), 1500);
   await syncVmicDefault();
   if (NATIVE.app) audio(); // nell'app il microfono va subito all'uscita virtuale, senza aspettare un clic
+  if (NATIVE.app && S.updAuto) setTimeout(() => checkUpdate(true), 8000);
 })();

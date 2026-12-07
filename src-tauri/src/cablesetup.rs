@@ -361,11 +361,27 @@ fn uninstaller() -> Option<PathBuf> {
 
 // ------------------------------------------------------------ comandi ---
 
+/// Codice d'uscita della copia da amministratore: se non è uno dei nostri (per esempio si è chiusa
+/// per un errore) si guarda com'è davvero VB-CABLE, invece di dire "non installato" a caso.
+fn checked(code: i32, autoconfig: bool) -> i32 {
+    if matches!(code, OK | E_DOWNLOAD | E_CANCELLED | E_INSTALL | E_CONFIG) {
+        return code;
+    }
+    log(&format!("codice inatteso {code} (0x{:08x})", code as u32));
+    if !installed() {
+        E_INSTALL
+    } else if !autoconfig || cable::status().map(|s| s.renamed).unwrap_or(false) {
+        OK
+    } else {
+        E_CONFIG
+    }
+}
+
 /// Scarica e installa (senza essere amministratore: la conferma la chiede il passo successivo).
 pub fn install(autoconfig: bool) -> i32 {
     if installed() {
         log("già installato");
-        return if autoconfig { configure_elevated() } else { OK };
+        return if autoconfig { checked(configure_elevated(), true) } else { OK };
     }
     let setup = match prepare() {
         Ok(s) => s,
@@ -379,7 +395,7 @@ pub fn install(autoconfig: bool) -> i32 {
     if autoconfig {
         args.push_str(" --autoconfig");
     }
-    let code = run_elevated(&me, &args);
+    let code = checked(run_elevated(&me, &args), autoconfig);
     log(&format!("installazione: codice {code}"));
     if code == OK || code == E_CONFIG {
         set_flag(true);
