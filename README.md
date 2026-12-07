@@ -5,7 +5,7 @@
 Soundboard leggera per Windows: manda i tuoi suoni nel microfono di Discord, OBS e dei giochi,
 con riduzione del rumore, scorciatoie da tastiera e un editor per montare i suoni.
 
-> **Versione 1.0.1.** L'installer per Windows è nella pagina **Releases** del progetto
+> **Versione 1.0.2.** L'installer per Windows è nella pagina **Releases** del progetto
 > (note in [RELEASE_NOTES.md](RELEASE_NOTES.md)). Per mandare voce e suoni su Discord serve
 > [VB-CABLE](https://vb-audio.com/Cable/), gratuito: l'installer lo scarica e lo installa per te (se vuoi) e lo rinomina in «VibeS Board Mic».
 

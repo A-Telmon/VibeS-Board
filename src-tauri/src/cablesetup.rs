@@ -9,7 +9,8 @@
 // Comandi (l'installer li lancia e aspetta il codice d'uscita):
 //   --install-cable [--autoconfig]   scarica, controlla e installa (una sola conferma da amministratore)
 //   --configure-cable                rinomina «VibeS Board Mic» e disattiva i canali che non servono
-//   --uninstall-cable                apre la disinstallazione di VB-CABLE e aspetta
+//   --uninstall-cable                rimuove VB-CABLE (chiede l'amministratore) e aspetta
+//   --cable-remove-elevated          la rimozione vera, da amministratore, la avvia l'app stessa
 //   --cable-elevated <setup|-> [--autoconfig]   parte da amministratore, la avvia l'app stessa
 //
 // Codici d'uscita: 0 fatto · 1 download o controllo non riusciti · 2 conferma di Windows annullata
@@ -414,22 +415,59 @@ fn configure_elevated() -> i32 {
     run_elevated(&me, "--cable-elevated - --autoconfig")
 }
 
-/// Apre la disinstallazione di VB-CABLE e aspetta (l'utente l'ha scelto nella pagina di conferma).
+fn removed() -> bool {
+    uninstaller().is_none() || !installed()
+}
+
+fn wait_removed(secs: u64) -> bool {
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(secs) {
+        if removed() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(700));
+    }
+    removed()
+}
+
+/// Parte da amministratore: rimuove VB-CABLE senza finestre (-u -h); se non basta apre il suo setup,
+/// dove l'utente preme "Remove Driver". Il setup parte dalla sua cartella, dove ha i file del driver.
+fn elevated_remove() -> i32 {
+    let Some(exe) = uninstaller() else { return OK };
+    let dir = exe.parent().unwrap_or(Path::new(".")).to_path_buf();
+    let r = std::process::Command::new(&exe).args(["-u", "-h"]).current_dir(&dir).status();
+    log(&format!("rimozione silenziosa: {r:?}"));
+    if wait_removed(25) {
+        return OK;
+    }
+    log("rimozione silenziosa non riuscita, apro il setup");
+    let _ = std::process::Command::new(&exe).current_dir(&dir).status();
+    if wait_removed(10) {
+        OK
+    } else {
+        E_INSTALL
+    }
+}
+
+/// Rimuove VB-CABLE (l'utente l'ha scelto nella pagina di conferma): una richiesta di amministratore
+/// di Windows, poi la copia da amministratore fa il resto.
 pub fn uninstall() -> i32 {
     log(&format!("rimozione (installato da VibeS Board: {})", flag()));
-    let Some(exe) = uninstaller() else {
+    if uninstaller().is_none() {
         set_flag(false);
         return OK;
-    };
-    // si apre il setup di VB-CABLE: l'utente preme "Remove Driver"
-    let code = run_elevated(&exe, "");
+    }
+    let Ok(me) = std::env::current_exe() else { return E_INSTALL };
+    let code = run_elevated(&me, "--cable-remove-elevated");
+    log(&format!("rimozione: codice {code}"));
     if code == E_CANCELLED {
         return E_CANCELLED;
     }
-    if !installed() {
+    if removed() {
         set_flag(false);
+        return OK;
     }
-    OK
+    E_INSTALL
 }
 
 /// Chiamata all'avvio: se l'app è stata lanciata per uno di questi comandi, lo esegue ed esce.
@@ -445,6 +483,9 @@ pub fn handle_cli() -> Option<i32> {
     }
     if has("--uninstall-cable") {
         return Some(uninstall());
+    }
+    if has("--cable-remove-elevated") {
+        return Some(elevated_remove());
     }
     if let Some(i) = args.iter().position(|x| x == "--cable-elevated") {
         let setup = args.get(i + 1).filter(|s| s.as_str() != "-").map(PathBuf::from);

@@ -1,3 +1,21 @@
+# VibeS Board 1.0.2
+
+Aggiornamento correttivo. Chi ha la 1.0.1 lo riceve da **Impostazioni › Aggiornamenti › Aggiorna ora**;
+altrimenti scarica **`VibeS.Board_1.0.2_x64-setup.exe`** qui sotto e aprilo: suoni e impostazioni restano.
+
+## Correzioni
+- **Scorciatoie che non funzionano dentro alcuni giochi**: se il gioco (o il suo launcher) è avviato come amministratore,
+  Windows non passa i suoi tasti ai programmi normali e le scorciatoie tacciono. Ora VibeS Board se ne accorge e,
+  quando la riapri, propone **«Riavvia come amministratore»** (Windows chiede una conferma): così le scorciatoie
+  funzionano anche lì. Da amministratore non si possono trascinare file da Esplora file nella finestra.
+  C'è anche «Non chiederlo più».
+- **Rimozione di VB-CABLE dalla disinstallazione**: con «Rimuovi anche VB-CABLE» ora Windows chiede subito il permesso
+  di amministratore e VB-CABLE si rimuove da solo, senza dover premere «Remove Driver». Se non ci riesce, si apre
+  la sua finestra come prima; se resta installato compare un avviso.
+- Se un suono riconosciuto da una scorciatoia non parte, il motivo viene scritto nel registro (vibes.log).
+
+---
+
 # VibeS Board 1.0.1
 
 Aggiornamento correttivo della 1.0.0. Per installarlo scarica **`VibeS.Board_1.0.1_x64-setup.exe`** qui sotto

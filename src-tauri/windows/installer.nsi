@@ -466,7 +466,8 @@ LangString vbErrCancelled ${LANG_ITALIAN} "Installazione di VB-CABLE annullata.$
 LangString vbErrInstall ${LANG_ITALIAN} "VB-CABLE non risulta installato.$\r$\nPuoi riprovare dalle Impostazioni di VibeS Board."
 LangString vbErrConfig ${LANG_ITALIAN} "VB-CABLE è installato, ma la configurazione automatica non è riuscita.$\r$\nPuoi rinominarlo dalle Impostazioni di VibeS Board."
 LangString vbRemove ${LANG_ITALIAN} "Rimuovi anche VB-CABLE (il microfono virtuale)"
-LangString vbRemoving ${LANG_ITALIAN} "Rimozione di VB-CABLE: nella finestra che si apre premi «Remove Driver», poi chiudila..."
+LangString vbRemoving ${LANG_ITALIAN} "Rimozione di VB-CABLE: conferma la richiesta di Windows (amministratore) e attendi..."
+LangString vbRemoveFail ${LANG_ITALIAN} "VB-CABLE non è stato rimosso. Puoi toglierlo da Impostazioni di Windows › App."
 
 LangString vbTitle ${LANG_ENGLISH} "Virtual microphone (VB-CABLE)"
 LangString vbSubtitle ${LANG_ENGLISH} "Needed to send your voice and sounds to Discord, OBS and games."
@@ -484,7 +485,8 @@ LangString vbErrCancelled ${LANG_ENGLISH} "VB-CABLE installation cancelled.$\r$\
 LangString vbErrInstall ${LANG_ENGLISH} "VB-CABLE does not seem to be installed.$\r$\nYou can try again from VibeS Board's Settings."
 LangString vbErrConfig ${LANG_ENGLISH} "VB-CABLE is installed, but automatic configuration failed.$\r$\nYou can rename it from VibeS Board's Settings."
 LangString vbRemove ${LANG_ENGLISH} "Also remove VB-CABLE (the virtual microphone)"
-LangString vbRemoving ${LANG_ENGLISH} "Removing VB-CABLE: in the window that opens press $\"Remove Driver$\", then close it..."
+LangString vbRemoving ${LANG_ENGLISH} "Removing VB-CABLE: confirm the Windows administrator prompt and wait..."
+LangString vbRemoveFail ${LANG_ENGLISH} "VB-CABLE was not removed. You can remove it from Windows Settings › Apps."
 
 Function .onInit
   ${GetOptions} $CMDLINE "/P" $PassiveMode
@@ -780,8 +782,11 @@ Section Uninstall
   ${AndIf} $UpdateMode <> 1
     DetailPrint "$(vbRemoving)"
     ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --uninstall-cable' $0
+    DetailPrint "VB-CABLE: $0"
     ${If} $0 = 0
       SetRebootFlag true
+    ${Else}
+      MessageBox MB_ICONEXCLAMATION|MB_OK "$(vbRemoveFail)" /SD IDOK
     ${EndIf}
   ${EndIf}
   ${If} $UpdateMode <> 1

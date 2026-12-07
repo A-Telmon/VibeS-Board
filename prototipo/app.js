@@ -272,6 +272,12 @@ const STRINGS = { // chiave: [italiano, inglese]
   upd_check: ["Cerca aggiornamenti", "Check for updates"],
   upd_now: ["Aggiorna ora", "Update now"],
   upd_notes: ["Novità", "What's new"],
+  elev_title: ["Le scorciatoie non arrivano a VibeS Board", "Shortcuts can't reach VibeS Board"],
+  elev_text: ["«{e}» è avviato come amministratore. Finché è in primo piano, Windows non passa i tasti ai programmi normali, quindi le scorciatoie dei suoni non funzionano.\n\nRiavvia VibeS Board come amministratore (Windows chiede una conferma). Così le scorciatoie funzionano anche lì; non potrai però trascinare file da Esplora file nella finestra.",
+              "«{e}» is running as administrator. While it's in front, Windows doesn't pass keys to normal programs, so sound shortcuts don't work.\n\nRestart VibeS Board as administrator (Windows asks for confirmation). Shortcuts will then work there too; you won't be able to drag files from File Explorer into the window, though."],
+  elev_restart: ["Riavvia come amministratore", "Restart as administrator"],
+  elev_never: ["Non chiederlo più", "Don't ask again"],
+  elev_later: ["Non ora", "Not now"],
   t_upd_installing: ["Installo l'aggiornamento: VibeS Board si chiude e si riapre da sola tra qualche secondo.",
                      "Installing the update: VibeS Board closes and reopens by itself in a few seconds."],
   t_upd_fail: ["Aggiornamento non riuscito: {e}", "Update failed: {e}"],
@@ -481,7 +487,8 @@ function fireHotkey(code) {
     const need = k.slice(0, -1);
     return need.length === others.length && need.every(c => others.includes(c));
   });
-  hit.forEach(trigger);
+  // un errore qui (es. audio non decodificabile) altrimenti sparirebbe senza traccia
+  hit.forEach(s => trigger(s).catch(e => NATIVE.log("riproduzione non riuscita:", s.name, e, ac?.state)));
   return hit.length > 0;
 }
 // con la finestra in primo piano si ignorano i tasti mentre si scrive o con una finestra aperta
@@ -524,6 +531,36 @@ NATIVE.onKey((code, down, ev) => {
   // tasto di un suono che non ha fatto partire nulla: si annota cosa era premuto, per capire perché
   else if (sounds.some((s, i) => soundKeys(s, i)?.at(-1) === code))
     NATIVE.log("scorciatoia non riconosciuta:", { premuti: [...held], servono: sounds.map((s, i) => soundKeys(s, i)).filter(k => k?.at(-1) === code).map(k => k.join("+")) });
+});
+
+// gioco (o launcher) avviato come amministratore in primo piano: Windows non ci passa i suoi tasti
+let elevAsked = false;
+NATIVE.listen("vibes-elevated-fg", ({ exe }) => {
+  NATIVE.log("in primo piano da amministratore:", exe, "(le scorciatoie non arrivano)");
+  if (elevAsked || S.elevNever) return;
+  elevAsked = true;
+  const back = h(`<div class="modal-back"><div class="modal">
+    <h2>${T("elev_title")}</h2>
+    <p class="file" style="white-space:pre-line">${esc(T("elev_text", { e: exe }))}</p>
+    <div class="modal-foot">
+      <button class="btn secondary" data-a="never">${T("elev_never")}</button>
+      <button class="btn secondary" data-a="later">${T("elev_later")}</button>
+      <button class="btn primary" data-a="restart">${T("elev_restart")}</button>
+    </div></div></div>`);
+  back.addEventListener("click", async e => {
+    const a = e.target.closest("[data-a]")?.dataset.a;
+    if (!a) return;
+    if (a === "never") { S.elevNever = true; save(); }
+    back.remove();
+    if (a === "restart") {
+      // come prima di un aggiornamento: si salvano le impostazioni, poi l'app si chiude e riparte
+      save();
+      await db.setKv("settings", { ...S }).catch(() => {});
+      NATIVE.invoke("restart_as_admin").catch(() => { elevAsked = false; });
+    }
+  });
+  // non si porta la finestra davanti al gioco: l'avviso aspetta che l'utente apra VibeS Board
+  $("#modalRoot").append(back);
 });
 
 // registra una scorciatoia: "combo" = modificatori + tasto · "key" = un tasto normale · "any" = qualsiasi tasto

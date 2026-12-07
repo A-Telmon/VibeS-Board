@@ -73,7 +73,133 @@ unsafe extern "system" fn hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRE
     CallNextHookEx(None, code, wparam, lparam)
 }
 
+// ------------------------------------------------ giochi da amministratore ---
+// Windows non passa i tasti di una finestra avviata come amministratore all'hook di un programma
+// normale: con un gioco (o il suo launcher) da amministratore in primo piano le scorciatoie tacciono.
+// Si controlla la finestra in primo piano e si avvisa l'interfaccia, che propone di riavviare
+// VibeS Board come amministratore.
+
+/// true se il processo ha il token "elevato". Se il token non si può nemmeno leggere,
+/// il processo è quasi certamente più protetto del nostro: lo si conta come elevato.
+fn process_elevated(pid: u32) -> bool {
+    use windows::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows::Win32::Security::{GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY};
+    use windows::Win32::System::Threading::{OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION};
+    unsafe {
+        let Ok(proc_) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return true };
+        let mut token = HANDLE::default();
+        let ok = OpenProcessToken(proc_, TOKEN_QUERY, &mut token).is_ok();
+        let _ = CloseHandle(proc_);
+        if !ok {
+            return true;
+        }
+        let mut el = TOKEN_ELEVATION::default();
+        let mut len = 0u32;
+        let r = GetTokenInformation(
+            token,
+            TokenElevation,
+            Some(&mut el as *mut _ as *mut _),
+            std::mem::size_of::<TOKEN_ELEVATION>() as u32,
+            &mut len,
+        );
+        let _ = CloseHandle(token);
+        r.is_ok() && el.TokenIsElevated != 0
+    }
+}
+
+fn process_name(pid: u32) -> String {
+    use windows::core::PWSTR;
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+    unsafe {
+        let Ok(h) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return String::new() };
+        let mut buf = [0u16; 1024];
+        let mut n = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut n).is_ok();
+        let _ = CloseHandle(h);
+        if !ok {
+            return String::new();
+        }
+        let path = String::from_utf16_lossy(&buf[..n as usize]);
+        path.rsplit('\\').next().unwrap_or_default().to_string()
+    }
+}
+
+/// VibeS Board stessa è avviata come amministratore?
+#[tauri::command]
+pub fn keys_elevated_self() -> bool {
+    process_elevated(std::process::id())
+}
+
+#[derive(Clone, Serialize)]
+struct ElevatedFg {
+    exe: String,
+}
+
+/// Ogni secondo e mezzo guarda chi è in primo piano; avvisa una volta per processo.
+fn watch_foreground(app: AppHandle) {
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+    if keys_elevated_self() {
+        return; // da amministratore i tasti arrivano da tutti
+    }
+    std::thread::spawn(move || {
+        let me = std::process::id();
+        let mut last = 0u32;
+        let mut warned: Vec<u32> = Vec::new();
+        loop {
+            std::thread::sleep(std::time::Duration::from_millis(1500));
+            let mut pid = 0u32;
+            unsafe {
+                let w = GetForegroundWindow();
+                if w.0.is_null() {
+                    continue;
+                }
+                GetWindowThreadProcessId(w, Some(&mut pid));
+            }
+            if pid == 0 || pid == last || pid == me {
+                last = pid;
+                continue;
+            }
+            last = pid;
+            if warned.contains(&pid) || !process_elevated(pid) {
+                continue;
+            }
+            warned.push(pid);
+            let exe = process_name(pid);
+            // Gestione attività, Editor del Registro ecc.: non sono giochi, non si disturba
+            let lower = exe.to_lowercase();
+            if ["taskmgr.exe", "regedit.exe", "mmc.exe", "consent.exe", "cmd.exe", "powershell.exe", "pwsh.exe", "windowsterminal.exe", ""]
+                .contains(&lower.as_str())
+            {
+                continue;
+            }
+            let _ = app.emit("vibes-elevated-fg", ElevatedFg { exe });
+        }
+    });
+}
+
+/// Riavvia VibeS Board come amministratore (una conferma di Windows). La nuova copia aspetta
+/// che questa si chiuda (--after-exit), poi parte normalmente.
+#[tauri::command]
+pub fn restart_as_admin(app: AppHandle) -> Result<(), String> {
+    use windows::core::{w, PCWSTR};
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let file: Vec<u16> = exe.as_os_str().to_string_lossy().encode_utf16().chain([0]).collect();
+    let r = unsafe { ShellExecuteW(None, w!("runas"), PCWSTR(file.as_ptr()), w!("--after-exit"), None, SW_SHOWNORMAL) };
+    // ShellExecute riesce se restituisce un valore maggiore di 32
+    if r.0 as isize <= 32 {
+        return Err("annullato".into());
+    }
+    app.exit(0);
+    Ok(())
+}
+
 pub fn start(app: AppHandle) {
+    watch_foreground(app.clone());
     let (tx, rx) = channel::<KeyEvent>();
     if TX.set(tx).is_err() {
         return;
@@ -109,4 +235,17 @@ pub fn start(app: AppHandle) {
             DispatchMessageW(&msg);
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn elevation() {
+        // i test girano senza privilegi: noi no, il processo di sistema (pid 4) sì
+        assert!(!process_elevated(std::process::id()));
+        assert!(process_elevated(4));
+        assert!(process_name(std::process::id()).ends_with(".exe"));
+    }
 }

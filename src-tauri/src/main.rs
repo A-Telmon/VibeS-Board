@@ -189,6 +189,14 @@ fn main() {
     if let Some(code) = updater::handle_cli(already_running) {
         std::process::exit(code);
     }
+    // riavvio come amministratore chiesto dall'app: aspetta che la copia normale si chiuda
+    if std::env::args().any(|a| a == "--after-exit") {
+        let t = std::time::Instant::now();
+        while already_running() && t.elapsed() < std::time::Duration::from_secs(15) {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(300));
+    }
     // --quit (usato dall'installer prima di aggiornare): chiude quella aperta, altrimenti non fa niente
     if std::env::args().any(|a| a == "--quit") && !already_running() {
         std::process::exit(0);
@@ -258,6 +266,8 @@ fn main() {
             open_data_dir,
             log_line,
             keys::keys_status,
+            keys::keys_elevated_self,
+            keys::restart_as_admin,
             youtube::yt_download,
             youtube::yt_take,
             cable::cable_status,
