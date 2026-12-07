@@ -405,6 +405,10 @@ input[type="range"] { width: 220px; accent-color: var(--pink); }
 ::-webkit-scrollbar { width: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--selected); }
+/* nelle finestre con gli angoli arrotondati la barra resta dentro la cornice */
+.modal::-webkit-scrollbar { width: 14px; }
+.modal::-webkit-scrollbar-track { margin: 20px 0; }
+.modal::-webkit-scrollbar-thumb { border: 4px solid transparent; background-clip: padding-box; }
 
 /* ------------------------------------------------- aggiungi suono --- */
 .modal.add { width: min(640px, calc(100vw - 60px)); }
