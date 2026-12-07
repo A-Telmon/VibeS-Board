@@ -7,7 +7,7 @@ con riduzione del rumore, scorciatoie da tastiera e un editor per montare i suon
 
 > **Stato: versione di prova 0.1.0.** L'installer per Windows è nella pagina **Releases** del progetto
 > (note in [RELEASE_NOTES.md](RELEASE_NOTES.md)). Per mandare voce e suoni su Discord serve
-> [VB-CABLE](https://vb-audio.com/Cable/), gratuito: l'app guida l'installazione e lo rinomina in «VibeS Board Mic».
+> [VB-CABLE](https://vb-audio.com/Cable/), gratuito: l'installer lo scarica e lo installa per te (se vuoi) e lo rinomina in «VibeS Board Mic».
 
 ![La griglia dei suoni di VibeS Board con il pannello del suono aperto e il player in basso](assets/screenshot.jpg)
 
@@ -92,11 +92,18 @@ Poi apri `http://localhost:8790`. Con GitHub Pages attivo si prova anche online 
 ## Il microfono virtuale
 Windows non permette a un programma di creare un microfono virtuale senza un **driver audio firmato da Microsoft**
 (serve un certificato EV a pagamento). Per questo VibeS Board usa **VB-CABLE** (gratuito) solo come "tubo":
-- l'utente lo installa dal sito ufficiale (la licenza non permette di includerlo nell'installer); l'app lo spiega passo per passo;
-- l'app lo riconosce da sola e, con una conferma da amministratore, rinomina i suoi dispositivi in Windows:
-  **"VibeS Board Mic"** (il microfono da scegliere su Discord) e "VibeS Board Interno" (dove l'app manda l'audio).
-  Dalle impostazioni si possono ripristinare i nomi originali;
+- l'installer (o il pulsante *Installa VB-CABLE* nelle impostazioni) lo scarica dal server ufficiale di VB-Audio,
+  controlla che il setup sia firmato da VB-Audio e avvia la sua installazione, aspettando che finisca. VB-CABLE non è
+  dentro l'installer di VibeS Board, e chi lo installa vede sempre da dove arriva;
+- con la configurazione automatica, dopo una conferma da amministratore, i dispositivi vengono rinominati in Windows:
+  **"VibeS Board Mic"** (il microfono da scegliere su Discord) e "VibeS Board Interno" (dove l'app manda l'audio),
+  e il canale a 16 canali che non serve viene disattivato. Dalle impostazioni si possono ripristinare i nomi originali;
+- disinstallando VibeS Board si può scegliere di rimuovere anche VB-CABLE;
 - microfono vero, riduzione del rumore, mix e volumi li fa tutti VibeS Board.
+
+VB-CABLE è un programma di VB-Audio Software (origine [www.vb-cable.com](https://vb-audio.com/Cable/)).
+VB-CABLE è donationware: è gratuito e ogni contributo è benvenuto. La sua [licenza](https://vb-audio.com/Services/licensing.htm)
+permette di distribuirlo con altre app a patto che l'utente possa riconoscerlo; chi lo usa in un ambiente professionale deve acquistare le licenze da VB-Audio.
 
 Un driver proprio resta possibile più avanti: basterebbe cambiare il dispositivo di destinazione.
 

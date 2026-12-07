@@ -21,9 +21,9 @@ use windows::Win32::System::Com::{CoCreateInstance, CoTaskMemFree, CLSCTX_ALL};
 
 use crate::cable;
 
-// solo SetDefaultEndpoint viene chiamata: le altre servono a tenere giusto l'ordine dei metodi
+// si chiamano SetDefaultEndpoint e SetEndpointVisibility (cablesetup.rs): le altre servono a tenere giusto l'ordine dei metodi
 #[windows_core::interface("f8679f50-850a-41cf-9c72-430f290290c8")]
-unsafe trait IPolicyConfig: IUnknown {
+pub(crate) unsafe trait IPolicyConfig: IUnknown {
     fn GetMixFormat(&self) -> HRESULT;
     fn GetDeviceFormat(&self) -> HRESULT;
     fn ResetDeviceFormat(&self) -> HRESULT;
@@ -35,8 +35,9 @@ unsafe trait IPolicyConfig: IUnknown {
     fn GetPropertyValue(&self) -> HRESULT;
     fn SetPropertyValue(&self) -> HRESULT;
     fn SetDefaultEndpoint(&self, id: PCWSTR, role: ERole) -> HRESULT;
+    pub(crate) fn SetEndpointVisibility(&self, id: PCWSTR, visible: windows_core::BOOL) -> HRESULT;
 }
-const CLSID_POLICY_CONFIG: GUID = GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63df40c2bc9);
+pub(crate) const CLSID_POLICY_CONFIG: GUID = GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63df40c2bc9);
 
 /// true se in questa sessione l'app ha messo il microfono virtuale come predefinito
 static ACTIVE: AtomicBool = AtomicBool::new(false);

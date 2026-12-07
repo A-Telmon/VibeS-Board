@@ -4,6 +4,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod cable;
+mod cablesetup;
 mod defmic;
 mod keys;
 mod youtube;
@@ -178,6 +179,10 @@ fn main() {
     if let Some(code) = cable::handle_cli() {
         std::process::exit(code);
     }
+    // installazione/configurazione/rimozione di VB-CABLE chiesta dal wizard: lo fa ed esce
+    if let Some(code) = cablesetup::handle_cli() {
+        std::process::exit(code);
+    }
     // --quit (usato dall'installer prima di aggiornare): chiude quella aperta, altrimenti non fa niente
     if std::env::args().any(|a| a == "--quit") && !already_running() {
         std::process::exit(0);
@@ -251,6 +256,7 @@ fn main() {
             youtube::yt_take,
             cable::cable_status,
             cable::cable_rename,
+            cablesetup::cable_install,
             defmic::vmic_default,
             defmic::set_default_output
         ])

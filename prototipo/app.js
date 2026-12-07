@@ -37,8 +37,18 @@ const STRINGS = { // chiave: [italiano, inglese]
   vmic: ["Microfono virtuale", "Virtual microphone"],
   vmic_sub: ["Discord, OBS e i giochi sentono questo microfono: la tua voce (con la riduzione del rumore) e i suoni insieme.",
              "Discord, OBS and games hear this microphone: your voice (with noise reduction) and the sounds together."],
-  vmic_steps: ["<b>Serve VB-CABLE</b>, un cavo audio virtuale gratuito che fa da tubo: tutto il resto lo fa VibeS Board.<ol><li>Scarica il pacchetto dal sito ufficiale ed estrai lo zip.</li><li>Apri <b>VBCABLE_Setup_x64.exe</b> come amministratore e premi <b>Install Driver</b>.</li><li>Riavvia il PC e torna qui.</li></ol>",
-               "<b>VB-CABLE is needed</b>, a free virtual audio cable that acts as the pipe: VibeS Board does everything else.<ol><li>Download the package from the official site and extract the zip.</li><li>Open <b>VBCABLE_Setup_x64.exe</b> as administrator and press <b>Install Driver</b>.</li><li>Restart the PC and come back here.</li></ol>"],
+  vmic_steps: ["<b>Serve VB-CABLE</b>, un cavo audio virtuale gratuito che fa da tubo: tutto il resto lo fa VibeS Board. Con <b>Installa VB-CABLE</b> l'app lo scarica dal server ufficiale di VB-Audio, ne controlla la firma e avvia la sua installazione (Windows chiede una conferma); poi lo rinomina «VibeS Board Mic» e disattiva il canale che non serve. Alla fine riavvia il PC.",
+               "<b>VB-CABLE is needed</b>, a free virtual audio cable that acts as the pipe: VibeS Board does everything else. With <b>Install VB-CABLE</b> the app downloads it from VB-Audio's official server, checks its signature and starts its setup (Windows asks for confirmation); then it names it «VibeS Board Mic» and disables the channel that is not needed. Restart the PC at the end."],
+  vb_credit: ["VB-CABLE è un programma di VB-Audio Software (origine www.vb-cable.com). È donationware: gratuito, ogni contributo è benvenuto.",
+              "VB-CABLE is made by VB-Audio Software (origin www.vb-cable.com). VB-CABLE is a donationware, all participations are welcome."],
+  vb_install: ["Installa VB-CABLE", "Install VB-CABLE"],
+  vb_site: ["Sito di VB-CABLE", "VB-CABLE website"],
+  t_vb_wait: ["Scarico VB-CABLE e avvio la sua installazione: conferma la richiesta di Windows…", "Downloading VB-CABLE and starting its setup: confirm the Windows prompt…"],
+  t_vb_done: ["VB-CABLE installato. Riavvia il PC per usarlo.", "VB-CABLE installed. Restart the PC to use it."],
+  t_vb_e1: ["Non è stato possibile scaricare VB-CABLE (connessione assente o file non verificato).", "VB-CABLE could not be downloaded (no connection or file not verified)."],
+  t_vb_e2: ["Installazione di VB-CABLE annullata.", "VB-CABLE installation cancelled."],
+  t_vb_e3: ["VB-CABLE non risulta installato: prova a riavviare il PC o a installarlo dal sito.", "VB-CABLE does not seem to be installed: try restarting the PC or installing it from the website."],
+  t_vb_e4: ["VB-CABLE è installato, ma non è stato possibile configurarlo: usa Rinomina.", "VB-CABLE is installed, but it could not be configured: use Rename."],
   vmic_check: ["Controlla di nuovo", "Check again"],
   vmic_found: ["VB-CABLE è installato. Dagli il nome <b>«VibeS Board Mic»</b>, così su Discord e nei giochi lo riconosci subito (Windows chiede una conferma).",
                "VB-CABLE is installed. Name it <b>«VibeS Board Mic»</b> so you spot it right away in Discord and games (Windows asks for confirmation)."],
@@ -786,6 +796,20 @@ async function checkCable() {
   if (!NATIVE.app) return;
   try { cable = await NATIVE.invoke("cable_status"); NATIVE.log("vb-cable:", cable); }
   catch (e) { NATIVE.log("vb-cable non letto:", e); }
+}
+let cableBusy = false;
+async function installCable() {
+  if (cableBusy) return;
+  cableBusy = true; renderSettings();
+  toast(T("t_vb_wait"));
+  let code = 3;
+  try { code = await NATIVE.invoke("cable_install", { autoconfig: true }); }
+  catch (e) { NATIVE.log("vb-cable installazione:", String(e)); }
+  NATIVE.log("vb-cable installazione, codice:", code);
+  toast(T(code === 0 ? "t_vb_done" : "t_vb_e" + (code >= 1 && code <= 4 ? code : 3)));
+  cableBusy = false;
+  await Promise.all([listMics(false), checkCable()]);
+  renderSettings(); renderHeader(); applyRouting();
 }
 async function renameCable(restore) {
   try {
@@ -2642,8 +2666,9 @@ function vmicPanel() {
   if (!NATIVE.app) return hasOut ? "" :
     `<div class="vb-warn"><p>${T("vb_missing")}</p><button class="btn primary" data-a="vbcable">${I.download}${T("vb_get")}</button></div>`;
   if (!cable?.installed && !hasOut) return `<div class="vmic">
-      <div class="vmic-text">${T("vmic_steps")}</div>
-      <div class="vmic-btns"><button class="btn primary" data-a="vbcable">${I.download}${T("vb_get")}</button>
+      <div class="vmic-text">${T("vmic_steps")}<p class="vb-credit">${T("vb_credit")}</p></div>
+      <div class="vmic-btns"><button class="btn primary" data-a="vb-install"${cableBusy ? " disabled" : ""}>${I.download}${T("vb_install")}</button>
+        <button class="btn secondary" data-a="vbcable">${T("vb_site")}</button>
         <button class="btn secondary" data-a="vmic-check">${I.refresh}${T("vmic_check")}</button></div></div>`;
   if (cable?.installed && !cable.renamed) return `<div class="vmic">
       <div class="vmic-text">${T("vmic_found")}</div>
@@ -2729,6 +2754,7 @@ $("#settingsBody").addEventListener("click", async e => {
     renderBoard(); toast(T("t_hk_reset"));
   }
   if (e.target.closest('[data-a="detect"]')) { await listMics(true); renderSettings(); renderHeader(); applyRouting(); }
+  if (e.target.closest('[data-a="vb-install"]')) await installCable();
   if (e.target.closest('[data-a="vbcable"]')) NATIVE.openUrl("https://vb-audio.com/Cable/");
   if (e.target.closest('[data-a="vmic-check"]')) { await Promise.all([listMics(false), checkCable()]); renderSettings(); renderHeader(); applyRouting(); }
   if (e.target.closest('[data-a="vmic-rename"]')) await renameCable(false);

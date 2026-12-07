@@ -7,10 +7,14 @@ Prima build per Windows da testare. Sono ancora possibili cambiamenti all'interf
    Windows può mostrare l'avviso "PC protetto da Windows" perché l'installer non è ancora firmato:
    clicca **Ulteriori informazioni › Esegui comunque**.
 2. Per mandare voce e suoni su Discord, OBS o nei giochi serve il cavo audio virtuale gratuito
-   **[VB-CABLE](https://vb-audio.com/Cable/)**: in *Impostazioni › Audio* l'app spiega come installarlo
-   (estrai lo zip, apri `VBCABLE_Setup_x64.exe` come amministratore, *Install Driver*, riavvia il PC).
-3. Torna in *Impostazioni › Audio* e premi **Rinomina**: Windows chiede una conferma e il microfono diventa
-   **«VibeS Board Mic»**. Su Discord, OBS o nel gioco scegli quello come microfono.
+   **[VB-CABLE](https://vb-audio.com/Cable/)** di VB-Audio Software. L'installer ha una pagina apposta: con la casella spuntata
+   scarica VB-CABLE dal server ufficiale di VB-Audio, ne controlla la firma e avvia la sua installazione
+   (Windows chiede una conferma), poi aspetta che finisca. Con *Configura in automatico* il microfono diventa
+   **«VibeS Board Mic»** e il canale che non serve (CABLE In 16ch) viene disattivato. Alla fine riavvia il PC.
+   VB-CABLE è donationware (origine www.vb-cable.com): è gratuito e ogni contributo è benvenuto.
+3. Se non l'hai installato subito, in *Impostazioni › Audio* c'è il pulsante **Installa VB-CABLE**.
+   Su Discord, OBS o nel gioco scegli **«VibeS Board Mic»** come microfono.
+4. Disinstallando VibeS Board puoi scegliere di rimuovere anche VB-CABLE.
 
 Non servono i permessi di amministratore: l'app si installa solo per il tuo utente.
 

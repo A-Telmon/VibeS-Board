@@ -16,7 +16,7 @@ use windows::Win32::System::Com::{
 };
 use windows::Win32::System::Variant::VT_LPWSTR;
 
-const CABLE_IFACE: &str = "VB-Audio Virtual Cable";
+pub(crate) const CABLE_IFACE: &str = "VB-Audio Virtual Cable";
 pub const MIC_NAME: &str = "VibeS Board Mic";
 pub const OUT_NAME: &str = "VibeS Board Interno";
 const MIC_ORIG: &str = "CABLE Output";
@@ -24,7 +24,7 @@ const OUT_ORIG: &str = "CABLE Input";
 
 #[derive(Serialize)]
 pub struct CableStatus {
-    installed: bool,
+    pub(crate) installed: bool,
     mic: String,
     out: String,
     renamed: bool,
