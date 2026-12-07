@@ -18,6 +18,8 @@ with noise reduction, keyboard shortcuts and an editor to cut and shape your sou
 - **Microphone + sounds** sent together to the "VibeS Board Mic" virtual microphone, with neural-network noise reduction,
   a voice level meter and microphone volume up to 200%.
 - **Headphone monitoring**: you hear the sounds on your real headphones or speakers, never in the virtual cable.
+- **No doubled voice in streams**: when you share your screen on Discord your voice doesn't also end up in the stream audio
+  (the cable is used in exclusive mode; it can be turned off in the settings).
 - **Windows default microphone** (option): while the app is open "VibeS Board Mic" becomes the default; on exit yours comes back.
 - **Playback modes**: restart, pause, stop, overlap; options "stop others", "mute others", "mute my voice", "loop".
 - **Per-sound volume** up to 200% (above 100% it can distort, on purpose), side panel with settings that save themselves.
@@ -79,7 +81,7 @@ Then open `http://localhost:8790`. With GitHub Pages enabled it also runs online
 | Topic | In 1.0 | Later |
 |---|---|---|
 | Technology | **Tauri 2** (Rust + Windows WebView2): installer of a few MB, fast startup; the interface is the same as the testbench | — |
-| Audio | Web Audio inside WebView2, output chosen with `setSinkId` (virtual cable) and a second output for headphones; limiter on the voice only | Rust engine (WASAPI with `cpal`) for even lower latency |
+| Audio | Web Audio inside WebView2 for the mix; the app writes to the cable in **WASAPI exclusive mode** (the mix comes from an AudioWorklet through a worker and a local WebSocket), so the audio skips the Windows mixer and Discord doesn't record it in the stream. If Windows doesn't allow it, `setSinkId` is used. Second output for headphones; limiter on the voice only | Rust engine (WASAPI with `cpal`) for even lower latency |
 | Noise reduction | **GTCRN** neural network (WebAssembly) plus a noise gate, two levels: *Strong* and *Maximum* | — |
 | Editing | rendering with `OfflineAudioContext`; pitch shift at constant speed with WSOLA; echo, reverb (convolution), filters and distortion from Web Audio | — |
 | Internal format | **WAV PCM 48 kHz 16-bit**: starts instantly, it is the format of Discord and Windows | — |

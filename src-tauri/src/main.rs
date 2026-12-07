@@ -4,6 +4,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod cable;
+mod cableout;
 mod cablesetup;
 mod defmic;
 mod keys;
@@ -257,6 +258,9 @@ fn main() {
             cable::cable_status,
             cable::cable_rename,
             cablesetup::cable_install,
+            cableout::cable_out_start,
+            cableout::cable_out_stop,
+            cableout::cable_out_status,
             defmic::vmic_default,
             defmic::set_default_output
         ])

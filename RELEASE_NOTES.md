@@ -28,6 +28,10 @@ Solo VB-CABLE, essendo un driver, chiede una conferma di Windows.
 - **VB-CABLE dentro l'installazione**: download dal server ufficiale, controllo della firma, configurazione automatica
   e rimozione insieme all'app.
 - **Installer in inglese**, con la possibilità di scegliere l'italiano.
+- **La tua voce non finisce nelle stream**: condividendo l'intero schermo su Discord, chi guarda non sente più la tua voce
+  una seconda volta dalla stream. VibeS Board usa il cavo in modalità esclusiva, così l'audio arriva al microfono
+  ma non al mixer di Windows da cui Discord registra la stream. Si può spegnere in *Impostazioni › Audio*
+  («Tieni la tua voce fuori dalle stream»); se Windows non concede la modalità esclusiva l'app usa l'uscita normale da sola.
 
 ## Cosa c'è
 - Griglia di suoni 3×3, 4×2, 4×3 o 5×3 con emoji, immagini o GIF (ricerca KLIPY); più pagine, tutte attive.
@@ -50,6 +54,7 @@ Solo VB-CABLE, essendo un driver, chiede una conferma di Windows.
 - **Riduzione del rumore:** filtro a rete neurale per la voce (GTCRN) con due livelli: *Forte* e *Massimo*, che chiude anche il microfono quando non parli e toglie i click di tastiera e mouse tra una frase e l'altra. Se la voce risulta tagliata, scegli *Forte*.
 - **Microfono predefinito (opzione, spenta di base):** mentre l'app è aperta «VibeS Board Mic» diventa il microfono predefinito di Windows; alla chiusura torna quello che usavi prima. Utile per i giochi che non permettono di scegliere il microfono.
 - **Livello della voce:** in *Impostazioni › Audio* una barra mostra quello che arriva a Discord (azzurra = la voce passa) e il pulsante del microfono nella Home si illumina mentre parli. Il volume del microfono arriva al 200%, con un limitatore che evita la distorsione.
+- **Stream su Discord:** con «Tieni la tua voce fuori dalle stream» attiva, nessun altro programma può usare «CABLE Input». I suoni che senti in cuffia arrivano comunque nella stream una volta, come l'audio di un gioco: se non vuoi, spegni «Ascolta i suoni in cuffia».
 - **Ascolto in cuffia:** i suoni vanno sempre su cuffie o casse vere, scelte in automatico o a mano, mai nel cavo virtuale. Se installando VB-CABLE Windows lo ha messo come uscita predefinita, l'app lo segnala.
 - **Se il microfono non si apre**, l'app lo dice e scrive la causa in `vibes.log`: di solito basta scollegarlo e ricollegarlo, o riavviare il PC.
 - **YouTube:** al primo download l'app scarica *yt-dlp* (circa 23 MB) dal suo sito ufficiale su GitHub, nella cartella dell'app; serve solo per questa funzione.

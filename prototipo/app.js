@@ -96,6 +96,12 @@ const STRINGS = { // chiave: [italiano, inglese]
   vmic_def: ["Microfono predefinito di Windows mentre l'app è aperta", "Windows default microphone while the app is open"],
   vmic_def_sub: ["Giochi e programmi che usano il microfono predefinito sentono «VibeS Board Mic». Quando chiudi l'app Windows torna al microfono predefinito che usavi prima.",
                  "Games and apps using the default microphone hear «VibeS Board Mic». When you close the app Windows goes back to the default microphone you used before."],
+  excl: ["Tieni la tua voce fuori dalle stream", "Keep your voice out of streams"],
+  excl_sub: ["VibeS Board usa il cavo in modalità esclusiva: voce e suoni arrivano su Discord, ma se condividi lo schermo non finiscono anche nell'audio della stream. Nessun altro programma potrà usare «CABLE Input».",
+             "VibeS Board uses the cable in exclusive mode: voice and sounds reach Discord, but when you share your screen they don't also end up in the stream audio. No other program can use «CABLE Input»."],
+  excl_on: ["Attiva ({f}).", "On ({f})."],
+  excl_fail: ["Non disponibile, si usa l'uscita normale: {e}. Controlla in Windows › Audio › CABLE Input › Proprietà › Avanzate che «Consenti alle applicazioni di assumere il controllo esclusivo» sia attivo.",
+              "Not available, the normal output is used: {e}. In Windows › Sound › CABLE Input › Properties › Advanced, check that «Allow applications to take exclusive control» is on."],
   t_vmic_def_fail: ["Non è stato possibile cambiare il microfono predefinito: {e}", "Couldn't change the default microphone: {e}"],
   t_nr_fallback: ["Filtro avanzato non disponibile: uso la riduzione del rumore di base.", "Advanced filter unavailable: using basic noise reduction."],
   noise_level: ["Intensità", "Strength"],
@@ -310,7 +316,7 @@ const I = {
 
 // ------------------------------------------------------------ impostazioni ---
 const LAYOUTS = ["3x3", "4x2", "4x3", "5x3"];
-const DEFAULTS = { edAdvanced: false,
+const DEFAULTS = { edAdvanced: false, exclusive: true,
   theme: "dark", language: "it", layout: "3x3", input: "default",
   noise: true, nrMode: "max", monitor: true, monOut: "auto", vmicDefault: false, micVol: 100, sfxVol: 80,
   autostart: true, minimized: true,
@@ -525,6 +531,7 @@ const MODES = ["restart", "pause", "stop", "overlap"];
 // Senza cavo virtuale i suoni escono dall'uscita predefinita e il microfono non viene usato.
 let micAn = null; // analizzatore della voce in uscita
 let micGain, micSrc, micStream, monAc, monDest, monSink = null, sinkNow = "", micKey = "";
+let mixBus = null; // voce + suoni: va all'uscita del contesto e, in modalità esclusiva, al cavo tramite l'app
 // riduzione del rumore: GTCRN (rete neurale per la voce) + noise gate, in vendor/noise
 let micFilter = null, nrLoad = null;
 function loadNoise() {
@@ -558,9 +565,11 @@ function audio() {
     limiter.threshold.value = -2; limiter.knee.value = 0; limiter.ratio.value = 20;
     limiter.attack.value = 0.003; limiter.release.value = 0.1;
     // il limitatore è solo sulla voce: i suoni oltre il 100% possono distorcere apposta ("earrape")
-    sfxGain.connect(ac.destination);
+    mixBus = ac.createGain();
+    sfxGain.connect(mixBus);
     micGain.connect(limiter);
-    limiter.connect(ac.destination);
+    limiter.connect(mixBus);
+    mixBus.connect(ac.destination);
     // livello della voce che esce (dopo filtro e volume): per l'indicatore
     micAn = ac.createAnalyser(); micAn.fftSize = 1024;
     micGain.connect(micAn);
@@ -571,12 +580,77 @@ function audio() {
   if (ac.state === "suspended") ac.resume();
   return ac;
 }
+// ---- modalità esclusiva del cavo (vedi src-tauri/src/cableout.rs)
+// Il mix va all'app (worklet → worker → WebSocket locale), che lo scrive in «CABLE Input» senza
+// passare dal mixer di Windows: così condividendo lo schermo su Discord la voce non finisce nella stream.
+let cableX = null;          // { worker, tap, format } quando è attiva
+let cableXFail = "";        // perché non è disponibile (si usa l'uscita normale)
+let cableXBlocked = false;  // si è interrotta da sola: non si riprova finché non cambia qualcosa
+let cableXStarting = null;
+async function startExclusive() {
+  if (cableX) return true;
+  cableXStarting ??= (async () => {
+    try {
+      const info = await NATIVE.invoke("cable_out_start");
+      await ac.audioWorklet.addModule("cable-tap.js");
+      const tap = new AudioWorkletNode(ac, "cable-tap", {
+        numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 2, channelCountMode: "explicit",
+      });
+      const worker = new Worker("cable-worker.js");
+      const ch = new MessageChannel();
+      tap.port.postMessage({ port: ch.port1 }, [ch.port1]);
+      worker.postMessage({ cmd: "open", url: info.url, port: ch.port2 }, [ch.port2]);
+      worker.onmessage = async e => {
+        if (e.data?.ev !== "closed" || cableX?.worker !== worker) return;
+        const st = await NATIVE.invoke("cable_out_status").catch(() => ({}));
+        cableXFail = st.failed || "connessione interrotta";
+        cableXBlocked = true;
+        NATIVE.log("modalità esclusiva interrotta:", cableXFail);
+        stopExclusive();
+        applyRouting();
+      };
+      mixBus.connect(tap);
+      tap.connect(ac.destination); // l'uscita del worklet è muta: serve solo a tenerlo attivo
+      cableX = { worker, tap, format: info.format };
+      cableXFail = "";
+      NATIVE.log("cavo in modalità esclusiva:", info.format);
+      return true;
+    } catch (e) {
+      cableXFail = String(e?.message || e);
+      NATIVE.log("modalità esclusiva non disponibile:", cableXFail);
+      NATIVE.invoke("cable_out_stop").catch(() => {});
+      return false;
+    }
+  })();
+  try { return await cableXStarting; } finally { cableXStarting = null; }
+}
+function stopExclusive() {
+  if (!cableX) return;
+  const { worker, tap } = cableX;
+  cableX = null;
+  try { mixBus.disconnect(tap); } catch { /* già scollegato */ }
+  try { tap.disconnect(); } catch { /* già scollegato */ }
+  worker.postMessage({ cmd: "close" });
+  setTimeout(() => worker.terminate(), 500);
+  NATIVE.invoke("cable_out_stop").catch(() => {});
+}
+async function setSink(sink) {
+  const key = typeof sink === "string" ? sink : "none";
+  if (key === sinkNow || !ac.setSinkId) return true;
+  try { await ac.setSinkId(sink); sinkNow = key; return true; }
+  catch (e) { console.warn("uscita audio", e); NATIVE.log("uscita audio non impostata:", String(e)); return false; }
+}
+
 async function applyRouting() {
   if (!ac) return;
   const v = virtualOut();
-  const sink = v ? v.id : "";
-  if (sink !== sinkNow && ac.setSinkId) {
-    try { await ac.setSinkId(sink); sinkNow = sink; } catch (e) { console.warn("uscita audio", e); }
+  const wantX = !!v && NATIVE.app && S.exclusive && !cableXBlocked && !/Voicemeeter/i.test(v.label);
+  if (wantX && !cableX) {
+    // prima il contesto lascia il cavo, poi l'app lo prende in esclusiva
+    if (!(await setSink({ type: "none" })) || !(await startExclusive())) await setSink(v.id);
+  } else if (!wantX) {
+    stopExclusive();
+    await setSink(v ? v.id : "");
   }
   if (ac.state === "suspended") ac.resume();
   const wantMon = !!v && S.monitor;
@@ -597,7 +671,8 @@ async function applyRouting() {
   if (monAc?.state === "suspended") monAc.resume();
   await startMic(!!v);
   NATIVE.log("audio:", { uscita: v ? v.label : "predefinita (nessun cavo)", cuffie: wantMon ? mo.label : false,
-    predefinita_windows: winDefaultOut, mic: !!micStream, rumore: S.noise ? (micFilter ? S.nrMode : "base") : false, stato: ac.state });
+    predefinita_windows: winDefaultOut, mic: !!micStream, rumore: S.noise ? (micFilter ? S.nrMode : "base") : false, stato: ac.state,
+    esclusiva: cableX ? cableX.format : (S.exclusive ? cableXFail || false : "spenta") });
   renderHeader();
 }
 async function startMic(on) {
@@ -2735,6 +2810,8 @@ function renderSettings() {
           <option value="none" ${S.output === "none" ? "selected" : ""}>${esc(T("out_none"))}</option></select>`) +
       vmicPanel() +
       (NATIVE.app && cable?.installed ? row(T("vmic_def"), T("vmic_def_sub"), toggle("vmicDefault")) : "") +
+      (NATIVE.app && cable?.installed ? row(T("excl"), T("excl_sub") + (S.exclusive && (cableX || cableXFail)
+        ? `<br><b>${cableX ? T("excl_on", { f: esc(cableX.format) }) : T("excl_fail", { e: esc(cableXFail) })}</b>` : ""), toggle("exclusive")) : "") +
       winDefaultWarn() +
       row(T("monitor"), T("monitor_sub"), toggle("monitor")) +
       (S.monitor ? row(T("mon_out"), T("mon_out_sub"),
@@ -2809,6 +2886,7 @@ $("#settingsBody").addEventListener("input", e => {
   if (k === "noise" || k === "output" || k === "monitor") renderSettings();
   if (k === "noise" || k === "input") renderHeader();
   if (k === "vmicDefault") syncVmicDefault().then(() => applyRouting());
+  if (k === "exclusive") { cableXBlocked = false; cableXFail = ""; applyRouting().then(() => renderSettings()); }
   if (["output", "input", "noise", "monitor", "monOut"].includes(k)) { audio(); applyRouting(); }
   if (k === "autostart" || k === "minimized") syncAutostart();
 });

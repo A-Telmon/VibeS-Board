@@ -18,6 +18,8 @@ con riduzione del rumore, scorciatoie da tastiera e un editor per montare i suon
 - **Microfono + suoni** mandati insieme al microfono virtuale «VibeS Board Mic», con riduzione del rumore a rete neurale,
   indicatore del livello della voce e volume del microfono fino al 200%.
 - **Ascolto in cuffia**: i suoni si sentono anche sulle cuffie o casse vere, mai nel cavo virtuale.
+- **Niente voce doppia nelle stream**: condividendo lo schermo su Discord la tua voce non finisce anche nell'audio della stream
+  (il cavo viene usato in modalità esclusiva; si può spegnere dalle impostazioni).
 - **Microfono predefinito di Windows** (opzione): mentre l'app è aperta «VibeS Board Mic» diventa il predefinito, alla chiusura torna il tuo.
 - **Modalità di riproduzione**: ricomincia, pausa, ferma, sovrapponi; opzioni "ferma gli altri", "silenzia gli altri", "silenzia la mia voce", "ripeti".
 - **Volume per singolo suono** fino al 200% (oltre il 100% può distorcere, apposta), pannello laterale con le impostazioni che si salvano da sole.
@@ -79,7 +81,7 @@ Poi apri `http://localhost:8790`. Con GitHub Pages attivo si prova anche online 
 | Tema | In 1.0 | Più avanti |
 |---|---|---|
 | Tecnologia | **Tauri 2** (Rust + WebView2 di Windows): installer di pochi MB, avvio rapido; l'interfaccia è la stessa del banco di prova | — |
-| Audio | Web Audio dentro WebView2, uscita scelta con `setSinkId` (cavo virtuale) e seconda uscita per le cuffie; limitatore solo sulla voce | motore in Rust (WASAPI con `cpal`) per latenza ancora più bassa |
+| Audio | Web Audio dentro WebView2 per il mix; verso il cavo l'app scrive in **modalità esclusiva WASAPI** (il mix arriva da un AudioWorklet tramite un worker e un WebSocket locale), così l'audio non passa dal mixer di Windows e Discord non lo registra nella stream. Se Windows non la concede si usa `setSinkId`. Seconda uscita per le cuffie; limitatore solo sulla voce | motore in Rust (WASAPI con `cpal`) per latenza ancora più bassa |
 | Riduzione rumore | rete neurale **GTCRN** (WebAssembly) più noise gate, due livelli: *Forte* e *Massimo* | — |
 | Montaggio | rendering con `OfflineAudioContext`; cambio di tono a velocità invariata con WSOLA; eco, riverbero (convoluzione), filtri e distorsione di Web Audio | — |
 | Formato interno | **WAV PCM 48 kHz 16 bit**: parte all'istante, è il formato di Discord e Windows | — |

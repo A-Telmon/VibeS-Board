@@ -1,6 +1,6 @@
 // VB-CABLE come "tubo" del microfono virtuale.
-// VB-CABLE non si può includere nell'installer (la licenza non lo permette): lo installa l'utente
-// dal sito ufficiale. Qui l'app lo riconosce e lo rinomina in Windows, così Discord e i giochi
+// VB-CABLE lo scarica e installa l'installer o le impostazioni (vedi cablesetup.rs).
+// Qui l'app lo riconosce e lo rinomina in Windows, così Discord e i giochi
 // mostrano "VibeS Board Mic" invece di "CABLE Output".
 // Si riconosce dal nome dell'interfaccia ("VB-Audio Virtual Cable"), che resta uguale anche
 // dopo aver rinominato i dispositivi.
