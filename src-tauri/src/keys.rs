@@ -221,20 +221,40 @@ pub fn start(app: AppHandle) {
             let _ = app.emit("vibes-key", ev);
         }
     });
-    std::thread::spawn(|| unsafe {
-        // l'hook funziona finché questo thread gira il suo ciclo di messaggi
+    std::thread::spawn(hook_thread);
+}
+
+/// Thread dell'hook: lo installa e gira il ciclo di messaggi finché l'app è aperta.
+fn hook_thread() {
+    unsafe {
+        use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_TIME_CRITICAL};
+        use windows::Win32::UI::WindowsAndMessaging::{SetTimer, UnhookWindowsHookEx, WM_TIMER};
+        // Windows toglie per sempre, senza dirlo, un hook che una volta risponde in ritardo
+        // (succede quando un gioco occupa il processore): da lì nessun tasto arriva più.
+        // Per questo il thread ha la priorità massima e l'hook viene rimesso ogni 3 secondi.
+        let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
         let module = GetModuleHandleW(None).ok().map(|m| HINSTANCE(m.0));
-        if SetWindowsHookExW(WH_KEYBOARD_LL, Some(hook), module, 0).is_err() {
+        let Ok(mut current) = SetWindowsHookExW(WH_KEYBOARD_LL, Some(hook), module, 0) else {
             STATUS.store(-1, Ordering::Relaxed);
             return;
-        }
+        };
         STATUS.store(1, Ordering::Relaxed);
+        SetTimer(None, 0, 3000, None);
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+            if msg.message == WM_TIMER {
+                // prima il nuovo, poi si toglie il vecchio: nessun buco in cui un tasto va perso
+                // (un doppione nell'istante del cambio l'interfaccia lo tratta come tasto tenuto premuto)
+                if let Ok(fresh) = SetWindowsHookExW(WH_KEYBOARD_LL, Some(hook), module, 0) {
+                    let _ = UnhookWindowsHookEx(current);
+                    current = fresh;
+                }
+                continue;
+            }
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
-    });
+    }
 }
 
 #[cfg(test)]
@@ -247,5 +267,32 @@ mod tests {
         assert!(!process_elevated(std::process::id()));
         assert!(process_elevated(4));
         assert!(process_name(std::process::id()).ends_with(".exe"));
+    }
+
+    fn tap(vk: u16) {
+        use windows::Win32::UI::Input::KeyboardAndMouse::{SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, VIRTUAL_KEY};
+        let key = |flags| INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: VIRTUAL_KEY(vk), dwFlags: flags, ..Default::default() } },
+        };
+        unsafe { SendInput(&[key(Default::default()), key(KEYEVENTF_KEYUP)], std::mem::size_of::<INPUT>() as i32) };
+    }
+
+    // l'hook rimesso ogni 3 secondi continua a ricevere i tasti, una volta sola ciascuno.
+    // Usa F24 (0x87), che nessun programma usa. Va lanciato a mano: --ignored
+    #[test]
+    #[ignore]
+    fn hook_survives_reinstall() {
+        let (tx, rx) = channel::<KeyEvent>();
+        TX.set(tx).ok();
+        std::thread::spawn(hook_thread);
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        let count = |rx: &std::sync::mpsc::Receiver<KeyEvent>| rx.try_iter().filter(|e| e.vk == 0x87 && e.down).count();
+        for round in 0..3 {
+            tap(0x87);
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            assert_eq!(count(&rx), 1, "giro {round}");
+            std::thread::sleep(std::time::Duration::from_millis(3200)); // c'è stata una reinstallazione
+        }
     }
 }

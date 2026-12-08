@@ -509,6 +509,7 @@ addEventListener("blur", () => { if (!NATIVE.app) held.clear(); });
 // app: tasti globali, anche con VibeS Board in secondo piano o nell'area di notifica
 let keysSeen = false;
 const heldVk = new Map(); // tasto → codice virtuale, per confrontarlo con quelli davvero premuti
+const lastDown = new Map(); // tasto → momento dell'ultima pressione (o ripetizione)
 const MOD_VK = new Map([[0xA0, "ShiftLeft"], [0xA1, "ShiftRight"], [0xA2, "ControlLeft"], [0xA3, "ControlRight"],
   [0xA4, "AltLeft"], [0xA5, "AltRight"], [0x5B, "MetaLeft"], [0x5C, "MetaRight"]]);
 NATIVE.onKey((code, down, ev) => {
@@ -523,7 +524,11 @@ NATIVE.onKey((code, down, ev) => {
     // si prendeva il controllo della tastiera) viene recuperato, così Ctrl + tasto funziona lo stesso
     for (const [vk, c] of MOD_VK) if (ev.held.includes(vk) && !held.has(c) && !(c === "ControlLeft" && ev.held.includes(0xA5))) { held.add(c); heldVk.set(c, vk); }
   }
-  const repeat = held.has(code);
+  // tenendo premuto un tasto Windows ripete la pressione ogni ~30 ms (dopo al massimo 1 s): se dall'ultima
+  // è passato di più, il rilascio è andato perso e questa è una pressione nuova, non una ripetizione
+  const now = performance.now();
+  const repeat = held.has(code) && now - (lastDown.get(code) ?? 0) < 1100;
+  lastDown.set(code, now);
   held.add(code); heldVk.set(code, ev?.vk);
   if (repeat || recording || MODS.has(code)) return;
   if (document.hasFocus() && typingHere(code)) return;

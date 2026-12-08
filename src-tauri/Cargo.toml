@@ -1,6 +1,6 @@
 [package]
 name = "vibes-board"
-version = "1.0.2"
+version = "1.0.3"
 description = "VibeS Board - soundboard leggera per Windows"
 authors = ["Toleman"]
 edition = "2021"

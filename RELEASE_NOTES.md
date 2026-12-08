@@ -1,3 +1,18 @@
+# VibeS Board 1.0.3
+
+Aggiornamento correttivo. Chi ha la 1.0.1 o la 1.0.2 lo riceve da **Impostazioni › Aggiornamenti › Aggiorna ora**;
+altrimenti scarica **`VibeS.Board_1.0.3_x64-setup.exe`** qui sotto e aprilo: suoni e impostazioni restano.
+
+## Correzioni
+- **Scorciatoie che smettono di funzionare**: se il computer era molto occupato (per esempio durante un gioco),
+  Windows poteva disattivare in silenzio l'ascolto della tastiera di VibeS Board, e da quel momento le scorciatoie
+  non partivano più in nessuna finestra, nemmeno in quella di VibeS Board, finché non si riapriva l'app.
+  Ora l'ascolto ha la priorità massima e viene rinnovato ogni 3 secondi: se Windows lo toglie, torna da solo.
+- **Tasti che risultavano ancora premuti**: se andava perso il rilascio di un tasto, le pressioni successive
+  venivano ignorate. Ora una nuova pressione viene sempre riconosciuta.
+
+---
+
 # VibeS Board 1.0.2
 
 Aggiornamento correttivo. Chi ha la 1.0.1 lo riceve da **Impostazioni › Aggiornamenti › Aggiorna ora**;
