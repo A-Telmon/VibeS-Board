@@ -176,6 +176,12 @@ fn allow_microphone(app: &AppHandle) {
 }
 
 fn main() {
+    // processo di ascolto dei tasti globali (vedi keys.rs): niente finestre, niente "una sola istanza"
+    let args: Vec<String> = std::env::args().collect();
+    if let Some(i) = args.iter().position(|a| a == "--key-hook") {
+        let parent = args.get(i + 1).and_then(|p| p.parse().ok()).unwrap_or(0);
+        std::process::exit(keys::helper_main(parent));
+    }
     // copia avviata come amministratore solo per rinominare VB-CABLE: lo fa ed esce subito,
     // prima del controllo "una sola istanza"
     if let Some(code) = cable::handle_cli() {

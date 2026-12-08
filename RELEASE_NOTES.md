@@ -1,3 +1,17 @@
+# VibeS Board 1.0.4
+
+Aggiornamento correttivo. Chi ha già VibeS Board lo riceve da **Impostazioni › Aggiornamenti › Aggiorna ora**;
+altrimenti scarica **`VibeS.Board_1.0.4_x64-setup.exe`** qui sotto e aprilo: suoni e impostazioni restano.
+
+## Correzioni
+- **Scorciatoie che non funzionano con la finestra di VibeS Board in primo piano**: dopo pochi secondi con
+  VibeS Board in primo piano, l'ascolto della tastiera si bloccava e i tasti non arrivavano più né a VibeS Board
+  né ad altri programmi che ascoltano la tastiera. Ora i tasti li ascolta un piccolo processo separato, senza
+  finestre, che VibeS Board avvia e chiude da sola (nel Task Manager compaiono due voci «vibes-board»).
+  Le scorciatoie funzionano con qualunque finestra in primo piano, VibeS Board compresa.
+
+---
+
 # VibeS Board 1.0.3
 
 Aggiornamento correttivo. Chi ha la 1.0.1 o la 1.0.2 lo riceve da **Impostazioni › Aggiornamenti › Aggiorna ora**;

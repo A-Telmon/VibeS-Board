@@ -201,7 +201,7 @@ pub fn restart_as_admin(app: AppHandle) -> Result<(), String> {
 pub fn start(app: AppHandle) {
     watch_foreground(app.clone());
     let (tx, rx) = channel::<KeyEvent>();
-    if TX.set(tx).is_err() {
+    if TX.set(tx.clone()).is_err() {
         return;
     }
     std::thread::spawn(move || {
@@ -221,7 +221,109 @@ pub fn start(app: AppHandle) {
             let _ = app.emit("vibes-key", ev);
         }
     });
-    std::thread::spawn(hook_thread);
+    std::thread::spawn(move || listen_helper(tx));
+}
+
+// ------------------------------------------------------ processo di ascolto ---
+// Un hook installato da VibeS Board smette di ricevere i tasti (e li toglie anche agli altri
+// programmi) quando in primo piano c'è la sua stessa finestra con la WebView: succede a ogni hook
+// rimesso dopo l'avvio. Per questo l'hook vive in una seconda copia del programma, senza finestre
+// (vibes-board.exe --key-hook <pid>), che manda i tasti su stdout, una riga per tasto.
+
+/// Avvia il processo di ascolto e ne legge i tasti; se si chiude lo riavvia.
+/// Se non parte proprio, l'hook gira qui dentro come prima.
+fn listen_helper(tx: Sender<KeyEvent>) {
+    use std::io::BufRead;
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let Ok(exe) = std::env::current_exe() else { return hook_thread() };
+    let mut failures = 0;
+    loop {
+        let child = Command::new(&exe)
+            .args(["--key-hook", &std::process::id().to_string()])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn();
+        let Ok(mut child) = child else {
+            return hook_thread();
+        };
+        let started = std::time::Instant::now();
+        if let Some(out) = child.stdout.take() {
+            for line in std::io::BufReader::new(out).lines() {
+                let Ok(line) = line else { break };
+                match line.as_str() {
+                    "ok" => STATUS.store(1, Ordering::Relaxed),
+                    "err" => STATUS.store(-1, Ordering::Relaxed),
+                    _ => {
+                        if let Some(ev) = parse_event(&line) {
+                            let _ = tx.send(ev);
+                        }
+                    }
+                }
+            }
+        }
+        let _ = child.wait();
+        // si è chiuso: si riparte; se muore subito di continuo, si torna all'hook interno
+        failures = if started.elapsed() < std::time::Duration::from_secs(5) { failures + 1 } else { 0 };
+        if failures >= 3 {
+            return hook_thread();
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
+}
+
+/// "vk sc ext down" → tasto
+fn parse_event(line: &str) -> Option<KeyEvent> {
+    let mut it = line.split(' ').map(|x| x.parse::<u32>().ok());
+    Some(KeyEvent { vk: it.next()??, sc: it.next()??, ext: it.next()?? != 0, down: it.next()?? != 0, held: None })
+}
+
+/// Il processo di ascolto (vibes-board.exe --key-hook <pid>): installa l'hook e scrive i tasti
+/// su stdout. Si chiude da solo quando si chiude VibeS Board.
+pub fn helper_main(parent: u32) -> i32 {
+    use std::io::Write;
+    use windows::Win32::System::Threading::{OpenProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE};
+    match unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, parent) } {
+        Ok(h) => {
+            let h = h.0 as isize;
+            std::thread::spawn(move || {
+                unsafe { WaitForSingleObject(windows::Win32::Foundation::HANDLE(h as _), INFINITE) };
+                std::process::exit(0);
+            });
+        }
+        Err(_) => return 1, // VibeS Board non c'è già più
+    }
+    let (tx, rx) = channel::<KeyEvent>();
+    let _ = TX.set(tx);
+    std::thread::spawn(move || {
+        let mut out = std::io::stdout().lock();
+        let mut said = 0;
+        loop {
+            // lo stato dell'hook, appena noto
+            let st = STATUS.load(Ordering::Relaxed);
+            if st != said {
+                said = st;
+                if writeln!(out, "{}", if st == 1 { "ok" } else { "err" }).and_then(|_| out.flush()).is_err() {
+                    std::process::exit(0);
+                }
+            }
+            match rx.recv_timeout(std::time::Duration::from_millis(200)) {
+                Ok(ev) => {
+                    let line = format!("{} {} {} {}", ev.vk, ev.sc, ev.ext as u8, ev.down as u8);
+                    if writeln!(out, "{line}").and_then(|_| out.flush()).is_err() {
+                        std::process::exit(0); // VibeS Board ha chiuso il collegamento
+                    }
+                }
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+                Err(_) => std::process::exit(0),
+            }
+        }
+    });
+    hook_thread();
+    1
 }
 
 /// Thread dell'hook: lo installa e gira il ciclo di messaggi finché l'app è aperta.
@@ -294,5 +396,13 @@ mod tests {
             assert_eq!(count(&rx), 1, "giro {round}");
             std::thread::sleep(std::time::Duration::from_millis(3200)); // c'è stata una reinstallazione
         }
+    }
+
+    #[test]
+    fn event_line() {
+        let e = parse_event("162 29 0 1").unwrap();
+        assert_eq!((e.vk, e.sc, e.ext, e.down), (162, 29, false, true));
+        assert!(parse_event("ok").is_none());
+        assert!(parse_event("1 2 3").is_none());
     }
 }

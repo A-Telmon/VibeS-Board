@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "VibeS Board",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "identifier": "com.atelmon.vibesboard",
   "build": {
     "frontendDist": "../prototipo"
