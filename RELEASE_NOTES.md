@@ -1,3 +1,16 @@
+# VibeS Board 1.0.5
+
+Aggiornamento correttivo. Chi ha già VibeS Board lo riceve da **Impostazioni › Aggiornamenti › Aggiorna ora**;
+altrimenti scarica **`VibeS.Board_1.0.5_x64-setup.exe`** qui sotto e aprilo: suoni e impostazioni restano.
+
+## Correzioni
+- **La voce non arriva su Discord dopo aver spostato il microfono**: il microfono scelto nelle impostazioni veniva
+  ricordato con un codice di Windows che può cambiare (per esempio attaccandolo a un'altra porta USB). Da quel momento
+  VibeS Board non riusciva più ad aprirlo e a Discord arrivavano solo i suoni. Ora il microfono viene ritrovato
+  anche dal nome; se non c'è proprio, si usa il microfono vero predefinito.
+
+---
+
 # VibeS Board 1.0.4
 
 Aggiornamento correttivo. Chi ha già VibeS Board lo riceve da **Impostazioni › Aggiornamenti › Aggiorna ora**;

@@ -814,7 +814,7 @@ async function startMic(on) {
       micSrc = ac.createMediaStreamSource(micStream);
       if (advanced) micFilter = await buildFilter(micSrc);
       else micSrc.connect(micGain);
-    } catch (e) { micKey = ""; NATIVE.log("microfono non disponibile:", e); micErr(e); }
+    } catch (e) { micKey = ""; NATIVE.log("microfono non disponibile:", e, e?.constraint || ""); micErr(e); }
   }
   applyGains();
 }
@@ -973,8 +973,28 @@ const VIRTUAL_RE = /CABLE Input|CABLE In 16|Voicemeeter (Input|AUX Input|VAIO3 I
 let winDefaultOut = ""; // uscita predefinita di Windows (nome)
 let realMicName = "";   // microfono vero predefinito (dall'app), quando il predefinito di Windows è quello virtuale
 // microfono da ascoltare: mai quello virtuale, altrimenti VibeS Board ascolterebbe sé stessa
+// nome senza la sigla USB finale "(31b2:0011)", che a volte cambia
+const devBase = l => l.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, "").trim();
+let micMissingLogged = false;
 function micDeviceId() {
-  if (S.input !== "default") return S.input;
+  if (S.input !== "default") {
+    if (!mics.length) return S.input;
+    const same = mics.find(m => m.id === S.input);
+    if (same) {
+      if (S.inputLabel !== same.label) { S.inputLabel = same.label; save(); } // per ritrovarlo se il codice cambia
+      return S.input;
+    }
+    // il codice del microfono cambia se Windows lo reinstalla (es. attaccato a un'altra porta USB):
+    // lo si ritrova dal nome; se non c'è più si usa il predefinito, mai un codice che non esiste
+    // (chiederlo farebbe fallire l'apertura e a Discord non arriverebbe la voce)
+    const m = S.inputLabel && mics.find(m => devBase(m.label) === devBase(S.inputLabel));
+    if (m) {
+      S.input = m.id; S.inputLabel = m.label; save();
+      NATIVE.log("microfono ritrovato dal nome:", m.label);
+      return m.id;
+    }
+    if (!micMissingLogged) { micMissingLogged = true; NATIVE.log("microfono scelto non trovato, uso il predefinito:", S.inputLabel || "(nome non salvato)"); }
+  }
   if (realMicName) { const m = mics.find(m => m.label.startsWith(realMicName)); if (m) return m.id; }
   return winDefaultIn && VIRTUAL_IN_RE.test(winDefaultIn) ? mics[0]?.id || "" : "";
 }
@@ -3005,6 +3025,7 @@ $("#settingsBody").addEventListener("input", e => {
   if (e.target.type === "checkbox") S[k] = e.target.checked;
   else if (e.target.type === "range") { S[k] = +e.target.value; $(`[data-v="${k}"]`).textContent = S[k] + "%"; }
   else S[k] = e.target.value;
+  if (k === "input") { S.inputLabel = mics.find(m => m.id === S.input)?.label || ""; micMissingLogged = false; }
   save();
   if (k === "sfxVol" && sfxGain) sfxGain.gain.value = S.sfxVol / 100;
   if (k === "micVol") applyGains();
